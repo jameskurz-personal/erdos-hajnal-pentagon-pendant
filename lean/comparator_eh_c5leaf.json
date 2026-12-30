@@ -1,0 +1,32 @@
+{
+  "challenge_module": "PalomarChallenge",
+  "solution_module": "PalomarSolution",
+  "definition_names": [],
+  "theorem_names": [
+    "PalomarEhC5Leaf.LAdj_edge_count",
+    "PalomarEhC5Leaf.LAdj_degree",
+    "PalomarEhC5Leaf.isInducedL_of_pairs",
+    "PalomarEhC5Leaf.constraint1_forces_L",
+    "PalomarEhC5Leaf.constraint2_forces_L",
+    "PalomarEhC5Leaf.constraint3_forces_L",
+    "PalomarEhC5Leaf.matching_identity_forces_L",
+    "PalomarEhC5Leaf.ordered_T_diag1_forces_L",
+    "PalomarEhC5Leaf.row3_two_label_clique_forces_L",
+    "PalomarEhC5Leaf.row2_outside_role4_cannot_see_y",
+    "PalomarEhC5Leaf.row2_three_label_forces_L",
+    "PalomarEhC5Leaf.full_cycle_reverse_arc_forces_L",
+    "PalomarEhC5Leaf.section63_table_all_rows_certified",
+    "PalomarEhC5Leaf.section9_outside_all_1024_completions",
+    "PalomarEhC5Leaf.section32_uniform_blockade_rpow",
+    "PalomarEhC5Leaf.section33_record_bound_margin",
+    "PalomarEhC5Leaf.section33_six_vertex_margin",
+    "PalomarEhC5Leaf.section65_poly_bounds",
+    "PalomarEhC5Leaf.section8_comb_width_bound",
+    "PalomarEhC5Leaf.constant_chain_all_inequalities"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

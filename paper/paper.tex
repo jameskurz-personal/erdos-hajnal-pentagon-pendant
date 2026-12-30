@@ -1,0 +1,963 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\arabic{maintheorem}}
+\newtheorem{maincorollary}[maintheorem]{Corollary}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Exp}{\mathbb{E}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\barL}{\overline{L}}
+\newcommand{\barG}{\overline{G}}
+\newcommand{\barT}{\overline{T}}
+\newcommand{\barJ}{\overline{J}}
+
+\title{\Large\bfseries The Erd\H{o}s--Hajnal Property for a Pentagon\\ with a Pendant Edge}
+
+\author{James Kurz\thanks{Independent Researcher. Email: \texttt{james.kurz@gmail.com}. ORCID: \href{https://orcid.org/0009-0005-1784-7675}{0009-0005-1784-7675}. Verification script and Lean~4.37.0 library: \url{https://github.com/jameskurz-personal/erdos-hajnal-pentagon-pendant}.}}
+
+\date{December 2026}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\allowdisplaybreaks
+\emergencystretch=1.8em
+\raggedbottom
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every graph on $n$ vertices with no induced copy of a five-cycle with one pendant edge contains a clique or an independent set of size at least $n^c$, for an explicit absolute constant $c > 0$. The same conclusion holds when the forbidden graph is the complement of this six-vertex graph. Both graphs also have the polynomial R\"odl property. We adapt Shi's sampling argument and compare the possible diagonals of a pentagon to control the attachment of the sixth vertex.
+
+An accompanying Lean~4.37.0 library verifies local embeddings, canonical nonsurvivor witnesses, the $1024$-case outside-vertex completion lemma, and selected constant-chain inequalities; the global theorem is proved on paper.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+All graphs in this paper are finite, simple, and undirected, and all subgraph exclusions are induced. For a graph $G$, write $\alpha(G)$ for its stability number, $\omega(G)$ for its clique number, $h(G) = \max(\alpha(G), \omega(G))$, and $\kappa(G) = \alpha(G)\omega(G)$. A graph $H$ satisfies the \emph{Erd\H{o}s--Hajnal (EH) property} if there exists a constant $c = c(H) > 0$ such that every $H$-free graph $G$ on $n \ge 1$ vertices satisfies $h(G) \ge n^c$. The Erd\H{o}s--Hajnal problem~\cite{EH89} asks which finite graphs $H$ satisfy the EH property. Every graph on at most five vertices has the EH property~\cite{CS08,CSSS23,NSS7}, and by the substitution closure theorem~\cite{APS01} every non-prime six-vertex graph inherits it, making the $13$ complementary pairs of prime six-vertex graphs the natural next frontier. (For bibliographic context, recent unrefereed preprints~\cite{ZMWD26,Jooken26} have also announced putative counterexamples for cycles $C_\ell$ with $\ell \ge 7$ and for almost all trees; the proof below is independent of those announcements.)
+
+Let $L$ be the six-vertex graph obtained by attaching a single pendant edge to a five-cycle, specifically with vertex set $\{0,1,2,3,4,5\}$ and edge set
+\[
+  E(L) = \{01, 12, 23, 34, 40, 05\}.
+\]
+The graph $L$ is prime (it has no proper nontrivial module), has maximum degree $3 = |V(L)| - 3$, and contains $C_5$ as an induced subgraph, so it is neither covered by the substitution closure theorem~\cite{APS01} nor reached by the single-graph leaf/co-leaf theorems for graphs whose complement also has a leaf~\cite{NSS4}. Our main result establishes the Erd\H{o}s--Hajnal property for $L$ and $\barL$ with an explicit exponent and a completely self-contained proof.
+
+\begin{maintheorem}\label{thm:main}
+Let $L$ be the pentagon with one pendant edge ($E(L)=\{01,12,23,34,40,05\}$). With the explicit positive integers $\lambda$ and $A$ defined in \S\ref{sec:tools} and \S\ref{sec:outside}, for every integer $n \ge 1$, every $L$-free graph $G$ on $n$ vertices satisfies
+\[
+  h(G) = \max\bigl(\alpha(G), \omega(G)\bigr) \;\ge\; n^{1/[200(\lambda+A)]}.
+\]
+The same bound holds for every $\barL$-free graph on $n$ vertices.
+\end{maintheorem}
+
+By the elementary sampling-and-counting lemma proved in \S\ref{sec:sampling} (applied with zero copies of $L$ and $r = 200(\lambda+A)$), Theorem~\ref{thm:main} immediately yields the polynomial R\"odl property for $L$ and $\barL$.
+
+\begin{maincorollary}\label{cor:rodl}
+Set $r_0 = 200(\lambda+A)$ and $q_0 = 128 r_0^2$. For every $0 < p \le 2^{-16}$, every $L$-free (or $\barL$-free) graph on $n \ge 1$ vertices contains a $p$-restricted induced subgraph of order at least $p^{q_0} n$. Extending to all $0 < p \le 1/2$ holds with exponent $16 q_0$.
+\end{maincorollary}
+
+\subsection{The six-vertex prime frontier}\label{sec:census}
+
+A \emph{module} in a graph $H$ is a subset $M \subseteq V(H)$ such that every vertex outside $M$ is either complete or anticomplete to $M$; a graph is \emph{prime} if it has no module of size strictly between $1$ and $|V(H)|$. Exhaustive enumeration (reproduced in \texttt{verify/verify\_c5\_pendant.py}) shows that among the $156$ isomorphism classes of graphs on six vertices, $130$ possess a proper nontrivial module and $26$ are prime. Since the EH property holds for all graphs on at most five vertices~\cite{CS08,CSSS23,NSS7} and is closed under vertex substitution~\cite{APS01}, all $130$ non-prime six-vertex graphs satisfy the EH property.
+
+Because $\binom{6}{2} = 15$ is odd, no six-vertex graph is self-complementary, and the $26$ prime graphs partition into $13$ complementary pairs, each represented uniquely by the member having at most $7$ edges. Table~\ref{tab:six-vertex-census} lists all $13$ prime pairs with their edge sets and public status as of December~2026.
+
+\begin{table}[htbp]
+\centering
+\caption{The $13$ complementary pairs of prime six-vertex graphs (represented by the member with at most $7$ edges, on vertex set $\{0,1,2,3,4,5\}$). Public tallies are evidence-dependent because several recent entries rest on unrefereed preprints rather than peer-reviewed publications.}\label{tab:six-vertex-census}
+\small
+\begin{tabular}{@{}rllp{6.6cm}@{}}
+\toprule
+Row & Edges ($\le 7$) & Graph & Public status \\
+\midrule
+0 & \texttt{01 12 13 24 35} & $E = S_{1,2,2}$ & Resolved in preprints~\cite{HJZ26,Nguyen26} \\
+1 & \texttt{01 05 23 34 45} & $P_6$ & Resolved (all-paths preprints~\cite{Nguyen26,HZZ26}) \\
+2 & \texttt{04 15 23 34 35 45} & Net ($N_{1,1,1}$) & Claimed in unrefereed preprint~\cite{Shi26} \\
+3 & \texttt{02 12 13 14 24 35} & Bird & Resolved in preprints~\cite{HJZ26,Nguyen26} \\
+4 & \texttt{02 03 04 12 13 35} & $C_4 + 2$ adj.\ leaves & Open \\
+5 & \texttt{01 04 12 15 23 34} & $L = C_5 + \text{leaf}$ & \textbf{Proved here} (Theorem~\ref{thm:main}, relabelling parent to $0$) \\
+6 & \texttt{01 05 12 23 34 45} & $C_6$ & Open \\
+7 & \texttt{02 03 04 12 13 23 35} & $N$ & Proved~\cite{NSS4} \\
+8 & \texttt{01 04 12 14 15 23 34} & $\overline{J}$ & Proved~\cite{NSS4,NSS7,BFP24} \\
+9 & \texttt{01 03 04 12 15 23 34} & House $+$ non-roof leaf & Resolved in preprint~\cite{TN26} \\
+10 & \texttt{01 02 04 12 15 23 34} & House $+$ roof leaf & Open \\
+11 & \texttt{02 05 12 13 23 34 45} & $C_5 + \text{hat}$ & Open \\
+12 & \texttt{01 03 05 12 23 34 45} & Domino & Open \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Status note.}
+Because Rows 0, 1, 2, 3, and 9 in Table~\ref{tab:six-vertex-census} currently rest on unrefereed preprints rather than peer-reviewed journal articles, the table should be read as a snapshot of current claims rather than a final count.
+
+\subsection{Relation to prior work and lemma-level attribution}\label{sec:attribution}
+
+The present proof sits within the modern iterative-sparsification and blockade lineage building on Chudnovsky and Safra~\cite{CS08} (for the bull), Chudnovsky, Scott, Seymour, and Spirkl~\cite{CSSS23} (for $C_5$), and Nguyen, Scott, and Seymour~\cite{BNSS1,NSS3,NSS4,NSS5,NSS6,NSS7} (settling $P_5$ and developing ordered-graph exclusions, leaf/co-leaf reductions, and near-pure blockades). Subsequent advances include the polynomial R\"odl and Nikiforov equivalence of Buci\'c, Fox, and Pham~\cite{BFP24}, the comb-to-outside-vertex method of Huang, Ju, and Zhou~\cite{HJZ26}, the six-vertex house-plus-leaf proof of Tran and Nguyen~\cite{TN26}, the path/spider/bird theorem of Tung H.~Nguyen~\cite{Nguyen26}, the all-paths proof of Huang, Zhou, and Zhou~\cite{HZZ26}, and bounded VC-dimension / shattering analyses by Sun, Wang, and Zeng~\cite{SWZ26} and Hanneke and Shaeiri~\cite{HS26}.
+
+Most directly, the trace-theorem and metric-cell framework of the present paper adapts the approach of Ruilin Shi's preprint on nets with one lengthened arm (\texttt{hexagon:2612.08163v1}, posted 26~December~2026)~\cite{Shi26}. To make the division between adapted machinery and new contributions completely transparent, we record explicit lemma-level citations at every point of use:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \S\ref{sec:prime-extraction} (Prime extraction) adapts Shi~\cite[Lemma 2.1]{Shi26};
+\item \S\ref{sec:incomparable-profiles} (Incomparable profiles / sunflower structure) adapts Shi~\cite[Lemma 2.2]{Shi26} (using the earlier prime-extension results of Ehrenfeucht--Rozenberg~\cite{ER90} and Schmerl--Trotter~\cite{ST93} cited there);
+\item \S\ref{sec:align-lists} (Aligning two lists, yielding the same $m^{1/16}/(12W)$ bound) closely follows Shi~\cite[Lemma 6.4]{Shi26};
+\item \S\S\ref{sec:records}--\ref{sec:connected-delta} (Records of common omissions and connected diagonal components) follow the structure of Shi~\cite[\S6.3, proof of Theorem 6.1]{Shi26}, with the three-copy comparison strategy having a precedent in Shi~\cite[Lemma 6.3]{Shi26};
+\item \S\ref{sec:accurate-pairs} (Metric sampling, cross-tooth matching identity, small-diameter cells, and accuracy upgrade via the minority-comb dichotomy) follows Shi~\cite[Lemmas 7.2--7.4 and Corollary 7.5]{Shi26};
+\item \S\ref{sec:outside} (Outside-vertex strategy) follows the outside-vertex method of Huang, Ju, and Zhou~\cite{HJZ26} and Shi~\cite[\S9.3]{Shi26}, supplying a new five-row pentagon completion certificate.
+\end{itemize}
+We reprove every one of these steps completely from scratch in \S\S\ref{sec:traces}--\ref{sec:outside} so that Theorem~\ref{thm:main} does not depend on the refereeing status of~\cite{Shi26} or on any external theorem.
+
+\paragraph{What is genuinely new here.}
+The mathematical heart specific to $L = C_5 + \text{leaf}$ is \S\S\ref{sec:local-lemma}--\ref{sec:second-pin} together with the completion certificate in \S\ref{sec:outside}. For the net, a pin seeing the ends of a $P_4$ constrains the two middle vertices; for a collection of pentagons in an $L$-free host, we instead classify all $21$ labelled connected discrepancy edge sets $\Delta[D]$ (five dihedral orbits) by studying \emph{two copies with identical positive support and one with empty support} on the same pin (\S\ref{sec:local-lemma}). After marking and thinning (together with a reversed two-negative-label test in the full $5$-cycle orbit), this collapses three orbits to cliques; the four-vertex three-diagonal orbit ($\Delta = \{02,03,13\}$, $S=\{1,2\}$) is also collapsed directly to a clique via a two-label embedding requiring no outside role (\S\ref{sec:second-pin}, Proposition~\ref{prop:row3-clique}); and the sole remaining three-vertex orbit ($\Delta = \{02,03\}$, $S=\{2,3\}$) is resolved by a second-pin, three-label embedding together with an outside-role exclusion proved without assuming a common omitting record (Proposition~\ref{prop:row2-outside} and Lemma~\ref{lem:row2-triple}). Finally, \S\ref{sec:outside} upgrades the prescribed-length weakly pure blockades of \S\ref{sec:prescribed-length} to complete positive pairs via a leaf-anchoring step and closes with an explicit five-row outside-vertex certificate covering all $2^{10} = 1024$ uncontrolled-bit completions.
+
+\section{Notation and proof plan}\label{sec:notation}
+
+For a graph $G$ and $S \subseteq V(G)$, write $G[S]$ for the induced subgraph on $S$, $\Delta(G)$ for its maximum degree, and $N_G(v)$ for the neighborhood of $v$ in $G$. A \emph{homogeneous set} is a clique or a stable set. A nonempty set $S \subseteq V(G)$ of order $m$ is \emph{$p$-sparse} in $G$ if $\Delta(G[S]) \le p m$, and \emph{$p$-restricted} if it is $p$-sparse in $G$ or in $\barG$.
+
+A \emph{blockade} is a list $(B_1,\dots,B_l)$ of pairwise disjoint nonempty vertex sets; its \emph{length} is $l$ and its \emph{width} is $\min_i |B_i|$. A blockade is \emph{uniform} if all cross pairs $(B_i,B_j)$ ($i \ne j$) are complete, or all are anticomplete; it is \emph{pure} if every cross pair is complete or anticomplete (with the sign allowed to depend on the pair). A blockade has \emph{error at most $f$} if each unordered pair $\{i,j\}$ ($i \ne j$) carries a predicted bit $b_{ij} \in \{0,1\}$ such that the fraction of pairs $(u,v) \in B_i \times B_j$ disagreeing with $b_{ij}$ is at most $f$.
+
+For disjoint vertex sets $U, Y$, a \emph{comb} of length $k$ and width $w$ from $U$ into $Y$ consists of distinct \emph{handles} $a_1,\dots,a_k \in U$ and pairwise disjoint \emph{teeth} $B_1,\dots,B_k \subseteq Y$ with $|B_i| \ge w$, such that each $a_i$ is complete to $B_i$ and anticomplete to $B_j$ for all $j \ne i$. A \emph{special vertex} for the comb is a vertex outside $\{a_1,\dots,a_k\} \cup \bigcup_i B_i$ that is complete to every tooth $B_i$ and anticomplete to every handle $a_i$. Throughout, widths are real lower bounds on integer set sizes.
+
+\paragraph{Overview of the proof.}
+Let $G$ be $L$-free and put $J = \barG$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \S\ref{sec:tools} establishes three self-contained quantitative primitives: fixed-parameter R\"odl sparsity (including ordered graphs), the uniform-blockade iteration lemma reducing Theorem~\ref{thm:main} to an explicit dichotomy on $z^8$-restricted sets, and a sampling-and-counting lemma for forbidden subgraphs on up to $6$ vertices.
+\item \S\ref{sec:small-graphs} gives self-contained proofs of the comb-covering lemma, the EH property for $C_5$ (with explicit exponent $1/C$), and the EH property for a specific ordered four-vertex path $T$ (with explicit exponent $1/O$).
+\item \S\S\ref{sec:traces}--\ref{sec:pentagon-comparison} prove the \textbf{Trace Theorem} (Theorem~\ref{thm:trace}): in an $L$-free graph equipped with disjoint row and pin sets $R, P$ and rooted edge $er$ ($e$ complete to $P$, anticomplete to $R$; $r$ anticomplete to $R \cup P$), the number of distinct row neighborhoods on $P$ is at most $(|P| + h(G[R]) + 2)^d$.
+\item \S\ref{sec:accurate-pairs} applies the Trace Theorem to a special $k$-comb in $J$ (where the handle of tooth $i$ plays $e$ in $G$ and the special vertex plays $r$) to extract small-diameter cells and upgrade their pairwise error to any prescribed $f$.
+\item \S\ref{sec:prescribed-length} combines a pentagon leaf-anchoring step (in the $G$-sparse case) with the special-comb construction (in the $J$-sparse case) to build prescribed-length $t$-blockades of polynomial width $t^{-E} n$ and error at most $t^{-2}$.
+\item \S\ref{sec:outside} completes every predicted-$1$ pair in $J$ using the leaf step, proves via an explicit five-row certificate that the intermediate-neighborhood graph $P_0[I(v)]$ of any outside vertex $v$ is $C_5$-free, and iteratively extracts a uniform blockade of length at least $z^{-1/2}$ and width at least $z^A |W|$, finishing the proof of Theorem~\ref{thm:main}.
+\end{enumerate}
+
+\section{Elementary quantitative tools}\label{sec:tools}
+
+\subsection{Fixed sparsity, including ordered graphs}\label{sec:fixed-sparsity}
+
+Set $z_0 = 2^{-24}$, $\eps = z_0^8 = 2^{-192}$, and define the integer sequence $b_0 = 1$,
+\begin{equation}\label{eq:b-rec}
+  b_{i+1} = b_i + 6(202 + 2b_i) + 7 \qquad (i \ge 0), \qquad \lambda = b_{400} + 1.
+\end{equation}
+(Exact arithmetic shows that $\lambda$ is an explicit $448$-digit integer.)
+
+\begin{lemma}\label{lem:fixed-sparsity}
+For any fixed forbidden ordered graph $F$ on $2$ to $6$ vertices, every nonempty ordered graph $G$ on $n$ vertices avoiding $F$ contains an $\eps$-restricted subset of order at least $2^{-\lambda} n$. The same holds for any unordered forbidden graph on $2$ to $6$ vertices by fixing an arbitrary vertex order.
+\end{lemma}
+
+\begin{proof}
+If $n < 2^{b_{400}}$, a singleton suffices because $2^{-\lambda} n < 1/2 < 1$. On an ordered vertex set of size $m \ge 2^{b_{i+1}}$, set $\gamma = 2^{-202 - 2b_i}$. Partition the ordered set into $|V(F)| \le 6$ consecutive parts, one per position of $F$, each of size at least $\lfloor m/6 \rfloor \ge m/12$. Attempt to embed $F$ left to right: call a candidate in the current part \emph{usable} if, for every later part, it has the required adjacency bit to at least a $\gamma$-fraction of that later part's current surviving candidate set. Whenever a usable candidate exists, select it and restrict every later candidate set to its compatible vertices.
+
+Since $G$ avoids $F$, the embedding must fail at some position $j \le |V(F)|$. At failure, every surviving candidate set has size at least $\gamma^{j-1} m/12 \ge \gamma^5 m/12$, and no vertex in part $j$ is usable. By the pigeonhole principle, at least a $1/6$-fraction of the surviving candidates in part $j$ fail for the same later part $j' > j$. Letting $A$ be that subset of part $j$ and $B$ the surviving candidate set in part $j'$, both sets have size at least
+\[
+  \frac{\gamma^5 m}{72} \;\ge\; \frac{\gamma^6 m}{128} \;=\; 2^{b_i - b_{i+1}} m,
+\]
+and the disagreement density between $A$ and $B$ from the constant bit opposite to the $(j,j')$-bit of $F$ is at most $\gamma$.
+
+Build a binary tree of depth $400$ by starting at $i = 399$ at the root and decrementing $i$ at each level, replacing the current set by its two children $A, B$. By induction every node at level $i$ has size at least $2^{b_i}$, and by telescoping the factors $2^{b_j - b_{j+1}}$ every descendant leaf occupies at least a $2^{-b_i}$-fraction of that node; in particular every leaf has size at least $2^{-b_{400}} n$. For any two distinct leaves, if their lowest common ancestor is at level $i+1$, then their inherited separating bit has disagreement density at most $\gamma \cdot (2^{b_i})^2 = 2^{-202}$.
+
+The $2^{400}$ leaves inherit a binary bit-graph built from singletons by disjoint unions and complete joins. For any graph $H$ built from singletons by disjoint unions and complete joins, $\kappa(H) = \alpha(H)\omega(H) \ge |V(H)|$, because under disjoint union $\alpha$ adds and $\omega$ takes the maximum, while under complete join $\omega$ adds and $\alpha$ takes the maximum. Hence the bit-graph on the $2^{400}$ leaves contains a homogeneous collection of $2^{200}$ leaves. Independently subsample each of these $2^{200}$ leaves uniformly to their common minimum size $s \ge 2^{-b_{400}} n$. In the sparse sign of the homogeneous bit, the expected sum of degrees divided by the square of the union size $M = 2^{200} s$ is at most $2^{-200} + 2^{-202} < \eps/4 = 2^{-194}$ (counting all within-leaf pairs as worst-case edges). Fix a choice achieving at most this expectation and discard all vertices of degree exceeding $(\eps/2) M$ in the sparse sign. At least $M/2 \ge 2^{199} \cdot 2^{-b_{400}} n \ge 2^{-\lambda} n$ vertices survive, and their induced maximum degree in the sparse sign is at most $(\eps/2) M \le \eps (M/2)$.
+\end{proof}
+
+\subsection{Iteration with uniform blockades}\label{sec:iteration}
+
+\begin{lemma}\label{lem:iteration}
+Let $\mathcal{C}$ be a hereditary class of graphs (or ordered graphs) satisfying Lemma~\ref{lem:fixed-sparsity}. Suppose there exists an integer $a \ge 1$ such that for every $G \in \mathcal{C}$, every $0 < z \le z_0$, and every $z^8$-restricted set $W \subseteq V(G)$, the graph $G[W]$ contains either:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+\item a $z^{16}$-restricted subset of order at least $z^a |W|$, or
+\item a uniform blockade of length $l \ge z^{-1/2}$ and width at least $z^a |W|$.
+\end{enumerate}
+Set $b = \lambda + a$. Then every $G \in \mathcal{C}$ on $n \ge 1$ vertices satisfies $h(G) \ge n^{1/(200b)}$.
+\end{lemma}
+
+\begin{proof}
+We prove by induction on $n$ that every $G \in \mathcal{C}$ of order $n \ge 1$ contains an induced subgraph $H$ built from singletons by disjoint unions and complete joins of order $|V(H)| \ge n^{1/(100b)}$. Since $\kappa(H) \ge |V(H)|$, this yields $h(G) \ge \sqrt{\kappa(H)} \ge n^{1/(200b)}$.
+
+For $n \le 2^{96b}$, we have $n^{1/(100b)} \le 2^{96/100} < 2$; a singleton suffices for $n = 1$, and any two-vertex subgraph (an edge or non-edge) suffices for $2 \le n \le 2^{96b}$.
+
+Now suppose $n > 2^{96b}$, and set $x = n^{-1/(4b)} < 2^{-24} = z_0$. Start at $z = z_0$ with the $\eps$-restricted set $W$ from Lemma~\ref{lem:fixed-sparsity}; since $z_0^b = 2^{-24(\lambda+a)} < 2^{-\lambda}$, we have $|W| \ge z^b n$. While $z > x$, apply the hypothesis to $W$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item If outcome (i) occurs, replace $(z, W)$ by $(z^2, W')$. Since $a \le b$, we preserve $|W'| \ge z^a |W| \ge z^{a+b} n \ge (z^2)^b n$, and $W'$ is $(z^2)^8$-restricted.
+\item If outcome (ii) occurs with length $l \ge z^{-1/2}$, then $z \ge l^{-2}$, so each block has width at least $z^{a+b} n \ge z^{2b} n \ge l^{-4b} n$. Because $l \ge z_0^{-1/2} = 2^{12} \ge 2$, each block is a proper induced subgraph. Applying the induction hypothesis inside each block and combining the resulting subgraphs (by disjoint union if the blockade is anticomplete, or complete join if complete) yields a union/join subgraph of order at least
+\[
+  l \cdot (l^{-4b} n)^{1/(100b)} \;=\; l^{1 - 4/100}\, n^{1/(100b)} \;=\; l^{24/25}\, n^{1/(100b)} \;\ge\; n^{1/(100b)}.
+\]
+\end{itemize}
+If outcome (ii) never occurs, the loop terminates at the first crossing $z \le x$, where $z > x^2$. Then $|W| \ge z^b n > x^{2b} n = \sqrt{n}$, and $W$ is $z^8$-restricted, hence $x$-sparse in one sign. Writing $m = |W|$, greedy independent-set selection in the sparse sign yields a homogeneous set of size at least
+\[
+  \frac{m}{1 + x m} \;\ge\; \frac{1}{2x} \;=\; \frac{1}{2}\, n^{1/(4b)} \;\ge\; n^{1/(100b)}
+\]
+(using $x m \ge n^{-1/(4b)} n^{1/2} \ge 1$ and $n^{24/(100b)} \ge 2$). This completes the induction.
+\end{proof}
+
+\subsection{Sampling and counting}\label{sec:sampling}
+
+\begin{lemma}\label{lem:sampling}
+Let $0 < p \le 2^{-16}$ and let $r \ge 2$ be an integer. Set
+\[
+  m = \lceil p^{-16r^2} \rceil, \qquad t = \lceil m^{1/r} \rceil, \qquad q(r) = 128 r^2.
+\]
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item In any nonempty graph on vertex set $Z$, unless $Z$ contains a $p$-restricted subset of size at least $|Z|/m^2$, the probability that $m$ independent uniform random draws from $Z$ contain $t$ \emph{distinct} homogeneous vertices is strictly less than $1/4$.
+\item Consequently, if $F$ is a fixed ordered or unordered graph on $|V(F)| \le 6$ vertices such that every $F$-free graph on $N \ge 1$ vertices satisfies $h \ge N^{1/r}$, then every $n$-vertex host graph either contains a $p$-restricted subset of size at least $p^{q(r)} n$ or contains at least $p^{q(r)} n^{|V(F)|}$ induced labelled embeddings of $F$ (order-preserving when $F$ is ordered).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Suppose $Z$ has no $p$-restricted subset of size at least $|Z|/m^2$. For a proposed stable set $S$ realized by $t$ distinct sample positions among the $m$ draws, run the following deterministic scan on the graph: while the current remainder $R \subseteq Z$ satisfies $|R| \ge |Z|/m^2$, pick a maximum-degree vertex $v$ of $G[R]$ (breaking ties deterministically). If $v \notin S$, delete $v$ from $R$. If $v \in S$, record the first sample position realizing $v$ and delete $v$ together with $N_G(v) \cap R$.
+
+Because $|R| \ge |Z|/m^2$ and $R$ is not $p$-sparse, the deleted closed neighborhood has size greater than $p|R|$, so each record shrinks $|R|$ by a factor less than $1 - p$. Hence at most
+\[
+  b = \lceil 2 \ln(m)/p \rceil + 1
+\]
+records can occur before $|R| < |Z|/m^2$. Note that the ordered list of recorded positions and their vertex values uniquely determines the final remainder $R_{\mathrm{fin}}$ by replay (at every unrecorded step, simply delete the deterministic maximum-degree vertex). Every remaining vertex of $S$ is nonadjacent to all recorded vertices and was never deleted, so all $t - j$ unrecorded positions of $S$ must land in $R_{\mathrm{fin}}$.
+
+Fix the $j \le b$ ordered recorded positions (at most $m^j$ choices) and the $t - j$ unrecorded positions (at most $m^{t-j}$ choices), and condition on the values drawn at the $j$ recorded positions. Because the $m$ draws are independent, each unrecorded position lands in $R_{\mathrm{fin}}$ independently with probability $|R_{\mathrm{fin}}|/|Z| < m^{-2}$. Summing over $0 \le j \le b$ and doubling to include cliques by complementation, the probability of obtaining $t$ distinct homogeneous vertices is at most
+\[
+  2 \sum_{j=0}^{b} m^j \, m^{t-j} \, m^{-2(t-j)}
+  \;=\; 2 \sum_{j=0}^{b} m^{2j - t}
+  \;\le\; 2(b+1) m^{2b - t}.
+\]
+Using $\ln(1/p) \le 1/p$, $r^2 \le 4^r$, and $p \le 2^{-16}$, we verify
+\[
+  b \;\le\; 40 r^2 p^{-2} \;\le\; \frac{p^{-16r}}{4} \;\le\; \frac{t}{4},
+\]
+together with $t \ge 16$ and $b + 1 \le m$, which gives $2(b+1) m^{2b-t} \le 2 m^{1 - t/2} \le 2 m^{-7} < 1/4$.
+
+(b) Suppose the $n$-vertex host $G$ has no $p$-restricted subset of size at least $p^{q(r)} n$. Since $p^{q(r)} n \ge 1$ fails only when $n \le p^{-q(r)}$ (where a singleton is $p$-restricted of size $1 \ge p^{q(r)} n$), we have $n > p^{-q(r)}$. Moreover $m \le 2 p^{-16r^2}$ gives $m^{-2} \ge \frac{1}{4} p^{32r^2} \ge p^{q(r)}$, so $G$ has no $p$-restricted subset of size at least $n/m^2$. Draw $m$ independent uniform vertices from $V(G)$. The probability of a repeated draw is at most $\binom{m}{2}/n \le m^2/(2n) < 1/4$. If $G$ had fewer than $p^{q(r)} n^{|V(F)|}$ induced labelled embeddings of $F$, then because $|V(F)| \le 6$, the expected number (hence probability) of an embedding of $F$ among the $m$ draws would be at most
+\[
+  m^{|V(F)|} p^{q(r)} \;\le\; m^6 p^{q(r)} \;\le\; 64\, p^{-96r^2} \cdot p^{128r^2} \;=\; 64\, p^{32r^2} \;<\; \frac{1}{4}
+\]
+(since $r \ge 2$ and $p \le 2^{-16}$ give $64\, p^{32r^2} \le 2^{6 - 2048} < 1/4$). By union bound, with probability strictly greater than $1 - 1/4 - 1/4 = 1/2$, the $m$ draws would be pairwise distinct and induce an $F$-free graph of order $m$, which by hypothesis must contain a homogeneous set of size at least $\lceil m^{1/r} \rceil = t$. This contradicts part~(a).
+\end{proof}
+
+\section{The two smaller forbidden graphs}\label{sec:small-graphs}
+
+\subsection{Covering by a comb}\label{sec:comb-covering}
+
+\begin{lemma}\label{lem:comb-covering}
+Let $U, Y$ be disjoint sets with a bipartite incidence relation from $U$ to $Y$ in which every row $u \in U$ has degree at most $\Delta$, and let $M > 0$. Either there exists a comb of length $k \ge 1$ and width at least $M/k^2$ from $U$ into $Y$, or the union of all row neighborhoods in $Y$ has size at most $20\sqrt{M \Delta}$.
+\end{lemma}
+
+\begin{proof}
+If $\Delta = 0$ the union is empty. Otherwise, for $i = 1, 2, \dots$, put $d_i = (2/3)^i \Delta$. At stage $i$, while some row in $U$ covers at least $d_i$ points of $Y$ not yet covered in any earlier or current selection, greedily pick such a row and mark all its fresh points as covered. At the start of stage $i$, every row covers at most $d_{i-1} = \frac{3}{2} d_i$ remaining points, so each selected row meets at most $d_i/2$ points that were covered earlier in stage $i$.
+
+Traverse the rows selected during stage $i$ in reverse order, keeping a row if at least half of its fresh points are missed by all later kept rows. Every rejected row charges more than $d_i/2$ pairwise disjoint fresh points to later kept rows, whereas each kept row meets at most $d_i/2$ points covered earlier in stage $i$. Consequently, at least half of the selected rows are kept. If $k$ rows are kept, their private subsets of fresh points form a comb of length $k$ and width at least $d_i/2$. Unless this satisfies $d_i/2 \ge M/k^2$, we have $k < \sqrt{2M/d_i}$, so stage $i$ covers at most $2k \cdot (\frac{3}{2} d_i) = 3k d_i \le 3\sqrt{2 M d_i}$ points (including the empty-stage case $k = 0$). By the first stage with $d_i < 1$, every covered point has been removed. Summing over $i \ge 1$,
+\[
+  \sum_{i=1}^{\infty} 3\sqrt{2 M d_i}
+  \;=\; \frac{3\sqrt{2}\sqrt{2/3}}{1 - \sqrt{2/3}} \sqrt{M \Delta}
+  \;<\; 20\sqrt{M \Delta}. \qedhere
+\]
+\end{proof}
+
+\begin{corollary}[Capped comb covering]\label{cor:capped-comb}
+In the setting of Lemma~\ref{lem:comb-covering} with $M = |Y|$, $\Delta \le p|Y|$ ($p > 0$), and $0 < g < 1$, either there exists a comb of length $p^{-1/2} \le k \le 1/g$ and width at least $|Y|/k^2$, or deleting at most $20\sqrt{p}\,|Y|$ points from $Y$ leaves every row of $U$ with fewer than $g|Y|$ incidences in the remainder. The same holds for the complementary incidence relation.
+\end{corollary}
+
+\begin{proof}
+Greedily select rows covering at least $g|Y|$ previously uncovered points of $Y$ each, until no such row exists; at most $1/g$ rows are selected. Apply Lemma~\ref{lem:comb-covering} to just these selected rows with $M = |Y|$ and $\Delta \le p|Y|$. A comb has width $|Y|/k^2 \le \Delta \le p|Y|$, forcing $k \ge p^{-1/2}$, and clearly $k \le 1/g$. Otherwise deleting the union of neighborhoods of the selected rows removes at most $20\sqrt{p}\,|Y|$ points and leaves every row of $U$ with fewer than $g|Y|$ remaining incidences.
+\end{proof}
+
+\subsection{The pentagon}\label{sec:c5}
+
+Set $C = 8(\lambda + 24)$. We include a brief self-contained version of the critical-graph argument of Chudnovsky, Scott, Seymour, and Spirkl~\cite{CSSS23}.
+
+\begin{theorem}\label{thm:c5}
+Every $C_5$-free graph on $n \ge 1$ vertices satisfies $h(G) \ge n^{1/C}$.
+\end{theorem}
+
+\begin{proof}
+Put $\tau = 2/C = 1/[4(\lambda + 24)] < 1/4$, and suppose for contradiction that $G$ is a smallest counterexample to $\kappa(G) \ge n^\tau$. Since $\kappa(G) \ge 2$ for $n \ge 2$, we have $n > 2^{1/\tau}$. By Lemma~\ref{lem:fixed-sparsity}, choose an $\eps$-restricted set $X \subseteq V(G)$ of size $m \ge 2^{-\lambda} n$. Replacing $G$ by $\barG$ if necessary (which preserves $C_5$-freeness and criticality), assume $\Delta(G[X]) \le \eps m$.
+
+Iteratively construct $(v_i, A_i, S_i, D_i)$ on the current remainder of $X$ until exhausted: pick a maximum-degree vertex $v_i$ of the remainder, let $A_i$ be its neighborhood in the remainder, let $S_i$ be a largest stable set in $A_i$, let $D_i$ be the set of remaining vertices outside $\{v_i\} \cup A_i$ with a neighbor in $S_i$, and delete $\{v_i\} \cup A_i \cup D_i$. Then $\{v_i\}$ is a stable set (so at most $\alpha(G)$ iterations occur), and $\bigcup_i S_i$ is a stable set (so $\sum_i |S_i| \le \alpha(G)$).
+
+Write $x_i = |A_i|/m \le \eps$. Whenever $A_i \ne \varnothing$, minimality of $G$ gives $|S_i| \ge |A_i|^\tau / \omega(G)$, whence
+\[
+  \sum_{i : A_i \ne \varnothing} x_i^\tau
+  \;\le\; \frac{\omega(G)}{m^\tau} \sum_i |S_i|
+  \;\le\; \frac{\kappa(G)}{m^\tau}
+  \;<\; \frac{n^\tau}{(2^{-\lambda} n)^\tau}
+  \;=\; 2^{\lambda \tau} \;<\; 2.
+\]
+For each $i$ with $A_i \ne \varnothing$, apply Lemma~\ref{lem:comb-covering} from $S_i$ into $D_i$ with $M = m$ and maximum degree $\Delta \le |A_i|$ (since $v_i$ had maximum degree in the remainder). Any resulting comb has length $k$ satisfying $m/k^2 \le |A_i| \le \eps m$, so $k \ge \eps^{-1/2} = 2^{96}$. Moreover, its teeth are pairwise anticomplete: any cross edge between two teeth would close an induced $C_5$ with their two nonadjacent handles in $S_i$ and $v_i$. Because each tooth is a proper subgraph of $G$ of size at least $m/k^2$, minimality yields
+\[
+  n^\tau \;>\; \kappa(G) \;\ge\; k (m/k^2)^\tau \;\ge\; n^\tau \, 2^{-\lambda \tau} k^{1 - 2\tau},
+\]
+contradicting $k^{1-2\tau} \ge 2^{96(1-2\tau)} > 2^{\lambda \tau}$ (equivalently $96(C-4) > 2\lambda$). Thus no comb occurs, so $|D_i| \le 20\sqrt{m |A_i|} = 20 m \sqrt{x_i}$. Summing the fractions of $X$ removed across all iterations,
+\[
+  1 \;\le\; \frac{\alpha(G)}{m} + \sum_{x_i > 0} (x_i + 20\sqrt{x_i})
+  \;\le\; 2^\lambda n^{\tau - 1} + 2 \eps^{1 - \tau} + 40 \eps^{1/2 - \tau} \;<\; 1,
+\]
+using $\alpha(G) \le \kappa(G) < n^\tau$, $n^{\tau - 1} \le 2^{1 - 1/\tau} = 2^{1 - 4\lambda - 96}$, and $\eps = 2^{-192}$. This contradiction proves $\kappa(G) \ge n^\tau$, hence $h(G) \ge n^{1/C}$.
+\end{proof}
+
+\subsection{An ordered four-vertex graph}\label{sec:ordered-T}
+
+Let $T$ be the ordered four-vertex graph on $1 < 2 < 3 < 4$ with edge set $\{13, 34, 24\}$ (a $P_4$ whose endpoints appear first in the order). Set $O = 200(\lambda + 20000)$. The following special case of~\cite{NSS4} has a short self-contained proof.
+
+\begin{theorem}\label{thm:ordered-T}
+Every $T$-free ordered graph on $n \ge 1$ vertices satisfies $h(G) \ge n^{1/O}$.
+\end{theorem}
+
+\begin{proof}
+We verify the hypotheses of Lemma~\ref{lem:iteration} with $a = 20000$. Let $W$ be $z^8$-restricted ($0 < z \le z_0$) and work in its sparse sign.
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item In the original sign ($T$-free), deleting vertex $1$ leaves the ordered $3$-path $T_1$ on $2 < 3 < 4$ with edges $34, 24$ (center last). Every $T_1$-free ordered graph satisfies $\kappa \ge N$: the earlier neighbors of any vertex form a clique (of size at most $\omega - 1$), so greedy coloring in increasing order uses at most $\omega$ colors, giving $\alpha \omega \ge N$ and $h \ge N^{1/2}$.
+\item In the complementary sign ($\barT$-free, where $E(\barT) = \{12, 14, 23\}$), deleting vertex $4$ leaves the ordered $3$-path $T_2$ on $1 < 2 < 3$ with edges $12, 23$ (center middle). In any $T_2$-free ordered graph, increasing edges are transitive, so vertices sharing the same maximum length of an increasing clique ending at them form a stable set, again giving $\alpha \omega \ge N$ and $h \ge N^{1/2}$.
+\end{itemize}
+In either case, let $F_0 \in \{T_1, T_2\}$ be the three-vertex ordered graph with $h \ge N^{1/2}$ ($r = 2$). Iteratively build an anticomplete blockade in the sparse sign, maintaining a remainder $Q \subseteq W$ of size $m \ge |W|/2$ (so $\Delta(Q) \le 2 z^8 m$). If $m \le z^{-16}$, a singleton provides a $z^{16}$-restricted set of size $1 \ge z^{20000} |W|$. Otherwise let $E_Q$ be the last $\lceil z m \rceil$ vertices of $Q$ (in the $T$-free case) or the first $\lceil z m \rceil$ vertices of $Q$ (in the $\barT$-free case), and apply Lemma~\ref{lem:sampling}(b) to $E_Q$ with $p = z^{16}$ and $r = 2$ (so $q(2) = 512$ and $p^{q(2)} = z^{8192}$).
+
+Either $E_Q$ contains a $z^{16}$-restricted subset of size at least $z^{8192} \lceil z m \rceil \ge z^{8193} m \ge z^{20000} |W|$ (outcome~(i)), or $E_Q$ contains at least $z^{8192} |E_Q|^3$ induced order-preserving copies of $F_0$. In the latter case, fix the two positions of $F_0$ other than the unique neighbor of the deleted leaf ($3$ in $T_1$, or $1$ in $T_2$). By averaging, at least $z^{8192} |E_Q| \ge z^{8193} m$ vertices $X \subseteq E_Q$ extend this fixed pair to a copy of $F_0$. Let $Q'$ be the set of vertices in $Q \setminus E_Q$ that miss both fixed vertices in the sparse sign. Every vertex of $Q'$ is anticomplete to $X$ in the sparse sign: any edge to $X$ supplies the deleted leaf ($1$ before $E_Q$ for $T$, or $4$ after $E_Q$ for $\barT$), inducing $T$ or $\barT$. Save $X$ as a block and replace $Q$ by $Q'$. Each step removes at most $(z + z^{16} + 4z^8) m < 2 z m$ vertices, so running for $\lfloor 1/(8z) \rfloor \ge z^{-1/2}$ steps keeps $|Q| \ge |W|/2$ throughout and produces a uniform blockade of length at least $z^{-1/2}$ and width at least $z^{20000} |W|$. Applying Lemma~\ref{lem:iteration} finishes the proof.
+\end{proof}
+
+\section{Traces, primes, and list alignment}\label{sec:traces}
+
+Throughout \S\S\ref{sec:traces}--\ref{sec:pentagon-comparison}, let $G$ be an $L$-free graph containing disjoint nonempty vertex sets $R$ (rows) and $P$ (pins) and two distinct vertices $e, r \notin R \cup P$ such that $er \in E(G)$, $e$ is complete to $P$ and anticomplete to $R$, and $r$ is anticomplete to $R \cup P$. The \emph{word} of a row $a \in R$ is its neighborhood $N_G(a) \cap P$, and its \emph{omission set} is $M_a = P \setminus N_G(a)$. Set
+\[
+  n = |P|, \qquad h = h(G[R]), \qquad U = n + h + 2.
+\]
+Our goal in \S\S\ref{sec:traces}--\ref{sec:pentagon-comparison} is to prove the following polynomial trace bound.
+
+\begin{theorem}[Trace Theorem]\label{thm:trace}
+Put $T_* = \max(C, O, 60)$ and
+\begin{equation}\label{eq:def-d}
+  d \;=\; 256\Bigl(64 + 16^{10}(T_* + 12)\Bigr).
+\end{equation}
+Then the rows in $R$ realize at most $U^d$ distinct words on $P$.
+\end{theorem}
+
+We begin by recording three immediate constraints forced by $L$-freeness, together with the resulting matching identity (each local $15$-pair embedding is checked in \texttt{EhC5Leaf/ForcedEmbeddings.lean}, taking local adjacency bits and vertex distinctness as premises, and in \texttt{verify\_c5\_pendant.py}):
+\begin{enumerate}[label=\textbf{C\arabic*.},leftmargin=2.2em,itemsep=2pt]
+\item \emph{No pin sees precisely one vertex of an induced pentagon of rows.} Otherwise the pentagon and the pin induce $L$, with the pin as pendant leaf.
+\item \emph{No pin sees precisely the two endpoints of an induced $P_4$ of rows.} Otherwise the pin closes a pentagon with the $P_4$, and $e$ is its pendant leaf.
+\item \emph{If rows $a, b \in R$ and pins $x, y \in P$ satisfy $ab \in E(G)$, $ax, by \in E(G)$, and $ay, bx \notin E(G)$, then $xy \in E(G)$.} Otherwise $e, x, a, b, y$ is an induced pentagon with pendant leaf $r$ at $e$.
+\end{enumerate}
+
+\begin{lemma}[Matching identity]\label{lem:matching-identity}
+Let $A, B \subseteq R$ be disjoint row sets such that some pin $p \in P$ is complete to $A$ and anticomplete to $B$, and some pin $q \in P$ is complete to $B$ and anticomplete to $A$. If $a_1, a_2 \in A$ and $b_1, b_2 \in B$ form a cross matching ($a_1 b_1, a_2 b_2 \in E(G)$ and $a_1 b_2, a_2 b_1 \notin E(G)$), then $a_1 a_2 \in E(G) \iff b_1 b_2 \in E(G)$. The same holds when the cross pairs form a complementary matching ($a_1 b_1, a_2 b_2 \notin E(G)$ and $a_1 b_2, a_2 b_1 \in E(G)$).
+\end{lemma}
+
+\begin{proof}
+If $a_1 a_2 \in E(G)$ and $b_1 b_2 \notin E(G)$, then $b_1, a_1, a_2, b_2$ is an induced $P_4$ whose ends alone are seen by $q$, violating~\textbf{C2}. Swapping the roles of $A, B$ and $p, q$ covers the opposite inequality. Complementing the cross matrix merely swaps $b_1$ and $b_2$, which preserves both internal bits.
+\end{proof}
+
+\subsection{Prime extraction}\label{sec:prime-extraction}
+
+We adapt Shi~\cite[Lemma 2.1]{Shi26}, giving a self-contained proof.
+
+\begin{lemma}[Prime extraction; cf.\ Shi~\cite{Shi26}, Lemma 2.1]\label{lem:prime-extraction}
+Put $W = (4h + 2) n h^2$. Any subset of $m \ge 2$ rows in $R$ with pairwise distinct words on $P$ contains an induced subgraph of order at least $m/W$ that is prime whenever its order exceeds $3$.
+\end{lemma}
+
+\begin{proof}
+First note that every $P_4$-free graph $H$ is built from singletons by disjoint unions and complete joins, and therefore satisfies $|V(H)| \le \kappa(H) \le h(H)^2$. Indeed, by induction on $|V(H)| \ge 2$, it suffices to show that every connected $P_4$-free graph $H$ has disconnected complement $\overline{H}$. For $|V(H)| = 2$ this is clear. For $|V(H)| \ge 3$, remove a leaf $v$ of a spanning tree of $H$; then $H - v$ is connected and by induction $\overline{H - v}$ has at least two components. If $\overline{H}$ were connected, $v$ would miss at least one vertex in every component of $\overline{H - v}$. Since $v$ has a neighbor in $H$, walking along a path in $\overline{H - v}$ inside the component containing that neighbor yields a nonadjacent pair $a, b$ in $H$ with $va \in E(H)$ and $vb \notin E(H)$. Picking a vertex $c$ missed by $v$ in a different component of $\overline{H - v}$ (so $ac, bc \in E(H)$) gives the induced $P_4$ $v, a, c, b$, a contradiction.
+
+Now build a modular decomposition tree on the $m$ distinct-word rows. At any nonsingleton node $N$, start from singleton parts and repeatedly merge any nontrivial proper module of the current quotient into a single part (such unions remain modules of $N$). Stop when the quotient is prime or has order at most $3$, and take its parts as the children of $N$. Disjoint nodes in this tree are pure to one another via their lowest common ancestor.
+
+At each leaf $N$ of the tree of nonsingleton nodes (i.e., a nonsingleton node whose children are all singletons), pick two distinct rows $u_N, v_N \in N$. For any fixed pin $x \in P$, let $\mathcal{L}_x$ be the set of leaves $N$ where $x$ distinguishes $u_N$ and $v_N$. The quotient graph induced on $\mathcal{L}_x$ is $P_4$-free: an induced $P_4$ of leaves would yield four rows (choosing the $x$-neighbor in the two end leaves and the $x$-nonneighbor in the two middle leaves) forming an induced $P_4$ with $x$ seeing only its ends, contradicting~\textbf{C2}. Hence $|\mathcal{L}_x| \le h^2$. Since the rows have distinct words, every leaf belongs to $\mathcal{L}_x$ for some $x \in P$, so the total number $s$ of leaves satisfies $s \le n h^2$.
+
+In a rooted tree with $s$ leaves, there are at most $s - 1$ branching nodes (nodes with at least two nonsingleton children) and hence at most $2s$ maximal chains of nodes each having exactly one nonsingleton child. Along any such chain, select one singleton child at each node; its adjacency bit to all later chosen vertices is constant. Partitioning the chain vertices according to this bit produces a stable set and a clique, bounding the chain length by $2h$. Therefore the total number of nonsingleton nodes is at most
+\[
+  s + (s - 1) + 2s \cdot 2h \;<\; (4h + 2) s \;\le\; (4h + 2) n h^2 \;=\; W.
+\]
+Every row appears as a singleton child of a unique nonsingleton node. Choosing a nonsingleton node with at least $m/W$ singleton children and taking one representative from each of its children yields an induced subgraph of order at least $m/W$ isomorphic to that node's quotient, which is prime if its order exceeds $3$.
+\end{proof}
+
+\subsection{Incomparable profiles}\label{sec:incomparable-profiles}
+
+We next prove the sunflower lemma for pairwise incomparable column profiles indexed by a prime graph, adapting Shi~\cite[Lemma 2.2]{Shi26} and the prime-extension results of Ehrenfeucht--Rozenberg~\cite{ER90} and Schmerl--Trotter~\cite{ST93}.
+
+\begin{lemma}[Incomparable profiles; cf.\ Shi~\cite{Shi26}, Lemma 2.2]\label{lem:incomparable-profiles}
+Let $H$ be a prime graph on at least $4$ vertices indexing pairwise incomparable subsets $\{F_i : i \in V(H)\}$ of a ground set of columns. Assume that for every pair of columns $x, y$, all vertex pairs $(i, j)$ with $x \in F_i \setminus F_j$ and $y \in F_j \setminus F_i$ have the same adjacency bit in $H$. Then either $\{F_i\}$ or their complements $\{\overline{F_i}\}$ consist of a common core $K$ plus pairwise disjoint nonempty petals $E_i$.
+\end{lemma}
+
+\begin{proof}
+First, every prime graph $H$ on at least $4$ vertices contains an induced $P_4$ (by the proof of Lemma~\ref{lem:prime-extraction}, since $H$ and $\overline{H}$ are connected). Moreover, by the classical prime-extension theorem of Ehrenfeucht--Rozenberg~\cite{ER90} and Schmerl--Trotter~\cite{ST93}, any proper induced prime subset $B \subsetneq V(H)$ with $|B| \ge 4$ extends to a strictly larger induced prime subset by adding $1$ or $2$ vertices. Indeed, if no single vertex $v \notin B$ makes $H[B \cup \{v\}]$ prime, then intersecting a nontrivial proper module of $H[B \cup \{v\}]$ with $B$ shows that every $v \notin B$ is either \emph{uniform} on $B$ or a \emph{copy} of a unique $i \in B$ (agreeing with $i$ on $B \setminus \{i\}$; uniqueness holds because $H[B]$ is prime). If two copies of different vertices $i \ne j$ have a mutual adjacency bit disagreeing with $ij$, or if a uniform vertex $u$ and a copy $v$ of $i$ have a mutual bit disagreeing with $u$'s uniform bit on $B$, then $H[B \cup \{u, v\}]$ is prime: a proper module meeting $B$ in $0$ vertices could only be the new pair (distinguished by $B$), one meeting $B$ in $1$ vertex could only pair an original with its copy (distinguished by the discrepant new vertex), and one containing $B$ would contain every mixed new vertex and hence also the discrepant uniform vertex. If no such discrepant pair exists, then every nonempty copy class together with its original is a proper module of $H$ (or $B$ itself is one if no copies exist), contradicting primeness of $H$.
+
+Base case ($H = P_4$ on $1,2,3,4$ in order): discard constant columns and duplicate column supports. Each remaining column support is one of the $14$ nonempty proper subsets of $\{1,2,3,4\}$. Incomparability requires that for every ordered pair $i \ne j$, some support contains $i$ and omits $j$; the hypothesis requires that for every two supports $A, B$, the set $\{[|i - j| = 1] : i \in A \setminus B,\; j \in B \setminus A\}$ has size at most $1$. Exhaustive inspection of all $2^{14} = 16384$ families (verified in \texttt{verify\_c5\_pendant.py}) shows that the only solutions are the four singletons $\{\{1\},\{2\},\{3\},\{4\}\}$ and their four complements.
+
+Inductive step: let $B \subsetneq V(H)$ be a prime subset of size at least $4$ whose profiles, after complementing all columns if necessary, consist of a common core $K$ and pairwise disjoint nonempty petals $E_i$ ($i \in B$), and extend $B$ to a prime set $B' = B \cup Z$ with $|Z| \in \{1,2\}$. Call columns outside $K \cup \bigcup_{i \in B} E_i$ \emph{fresh}. For $z \in Z$, let $I_z = \{j \in B : F_z \cap E_j \ne \varnothing\}$. For any $i \notin I_z$ and $j \in I_z$, choosing $a \in E_i$ and $b \in F_z \cap E_j$ gives pattern $10$ for row $i$ and $01$ for both $j$ and $z$ on $(a, b)$, yielding $[iz] = [ij]$, i.e., $[zi] = [ji]$. Thus $I_z$ is a module of $H[B]$ when nonempty and proper, so by primeness of $H[B]$ we have $I_z = \varnothing$, $I_z = \{i\}$ for a unique $i \in B$, or $I_z = B$.
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Full type ($I_z = B$).} We first show $E_i \subseteq F_z$ for every $i \in B$. Indeed, if there existed $a \in E_i \setminus F_z$, then for each $j \in B \setminus \{i\}$ picking $b_j \in F_z \cap E_j$ gives pattern $10$ for row $i$ and pattern $01$ for both $j$ and $z$ on the columns $(a, b_j)$, whence the comparison hypothesis yields $[iz] = [ij]$ for all $j \in B \setminus \{i\}$. Thus $i$ would be uniform on $B \setminus \{i\}$, making $B \setminus \{i\}$ a nontrivial proper module of $H[B]$ (since $|B| \ge 4$), contradicting primeness of $H[B]$. Therefore every old petal $E_i$ is completely contained in $F_z$. By incomparability of $F_z$ with any $F_i$ ($i \in B$), $F_z$ must miss some core column $c \in K$. For each $j \in B$, picking $b \in E_j \subseteq F_z$ gives pattern $10$ for every $i \in B \setminus \{j\}$ and pattern $01$ for $z$ on $(c, b)$, forcing $z$ to be uniform on $B \setminus \{j\}$ for every $j \in B$, hence uniform on $B$ (as $|B| \ge 4$).
+\item \emph{Singleton type ($I_z = \{i\}$).} Incomparability with $F_i$ supplies a fresh column $f \in F_z$. Missing any core column $c \in K \setminus F_z$ would give pattern $10$ for all $j \in B$ and $01$ for $z$ on $(c, f)$, making $z$ uniform on $B$ and contradicting that $z$ copies $i$ on $B \setminus \{i\}$ (as $i$ is not uniform on $B \setminus \{i\}$). Thus $K \subseteq F_z$. Now $M_i = \{i\} \cup \{w \in Z : I_w = \{i\}\}$ is a nontrivial proper module of $H[B']$: for any $z \in M_i \setminus \{i\}$, against any $w' \in Z$ with $I_{w'} = \{j\} \ne \{i\}$, compare a column of $F_z \cap E_i$ with a column of $F_{w'} \cap E_j$; against any $t \in Z$ with $I_t = \varnothing$, incomparability of $F_t$ and $F_z$ (using $K \subseteq F_z$) supplies a fresh column $f_t \in F_t \setminus F_z$, and comparing a column of $F_z \cap E_i$ with $f_t$ gives $[tz] = [ti]$; against any $t \in Z$ with $I_t = B$, comparing a missed core column $c \in K \setminus F_t$ with a column of $E_j \subseteq F_t$ ($j \ne i$) gives $[tz] = [ti]$. This contradicts primeness of $H[B']$. Hence no singleton type occurs.
+\item \emph{Empty type ($I_z = \varnothing$).} Incomparability with any $F_i$ ($i \in B$) supplies a \emph{fresh} column $f \in F_z$ (since $F_z$ meets no old petal and $K \subseteq F_i$). If $F_z$ misses some core column $c \in K \setminus F_z$, then on $(c, f)$ every old row $i \in B$ has pattern $10$ while $z$ has pattern $01$, forcing $z$ to be uniform on $B$.
+\end{itemize}
+Since $B$ is not a module of $H[B']$, at least one vertex $t \in Z$ is mixed (not uniform) on $B$. By the preceding classification, $t$ must be an ordinary empty-type vertex: $I_t = \varnothing$ and $K \subseteq F_t$. Suppose $Z = \{t, z\}$ contains a second vertex $z$ that is either full-type ($I_z = B$) or empty-type missing a core column ($I_z = \varnothing$ and $c \in K \setminus F_z$). In either case $z$ is uniform on $B$, and we verify that $[zt] = [zi]$ for some (hence every) $i \in B$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item If $I_z = B$, pick a missed core column $c \in K \setminus F_z$ and a column $b \in E_j \subseteq F_z$ for any $j \in B$. Since $c \in K \subseteq F_t$ and $b \notin F_t$ (as $I_t = \varnothing$), on $(c, b)$ both $t$ and any old row $i \in B \setminus \{j\}$ have pattern $10$ while $z$ has pattern $01$, giving $[zt] = [zi]$.
+\item If $I_z = \varnothing$ and $c \in K \setminus F_z$, pick a fresh column $f \in F_z$. Notice that $f \notin F_t$: otherwise, for each $i \in B$, choosing $a_i \in E_i$ would give pattern $10$ for $i$ and $01$ for both $t$ and $z$ on $(a_i, f)$, forcing $[ti] = [zi]$ for all $i \in B$ and contradicting that $z$ is uniform on $B$ while $t$ is mixed on $B$. Hence $f \notin F_t$ while $c \in K \subseteq F_t$; on $(c, f)$ both $t$ and every $i \in B$ have pattern $10$ while $z$ has pattern $01$, again giving $[zt] = [zi]$.
+\end{itemize}
+In either case $B' \setminus \{z\} = B \cup \{t\}$ is a nontrivial proper module of $H[B']$, contradicting primeness. Therefore every $z \in Z$ satisfies $I_z = \varnothing$ and $K \subseteq F_z$ (and contains a fresh column by incomparability). Finally, if $|Z| = 2$ and the two ordinary rows $z_1, z_2 \in Z$ shared a fresh column $f \in F_{z_1} \cap F_{z_2}$, then for each $i \in B$ comparing a column of $E_i$ with $f$ would give pattern $10$ for $i$ and $01$ for both $z_1$ and $z_2$, yielding $[i z_1] = [i z_2]$ for all $i \in B$ and making $Z = \{z_1, z_2\}$ a nontrivial proper module of $H[B']$, contradicting primeness. Thus the fresh columns of the vertices in $Z$ form pairwise disjoint nonempty petals $E_z$, completing the induction.
+\end{proof}
+
+\subsection{Aligning two lists}\label{sec:align-lists}
+
+We adapt Shi~\cite[Lemma 6.4]{Shi26}, obtaining the same bound $m^{1/16}/(12W)$.
+
+\begin{lemma}[List alignment; cf.\ Shi~\cite{Shi26}, Lemma 6.4]\label{lem:align-lists}
+Let $(a_1,\dots,a_m)$ and $(b_1,\dots,b_m)$ be two disjoint lists of distinct rows in $R$ with constant diagonal adjacency bit $[a_i b_i]$, satisfying the matching identity (Lemma~\ref{lem:matching-identity}) between the two lists, and such that the rows $a_1,\dots,a_m$ have pairwise distinct words on $P$. Then there is a subset of at least
+\[
+  \frac{m^{1/16}}{12W}
+\]
+indices (keeping their inherited order) on which the upper triangle $\{[a_i b_j] : i < j\}$ is constant and the lower triangle $\{[a_i b_j] : i > j\}$ is constant.
+\end{lemma}
+
+\begin{proof}
+Associate to each index $i$ the profile $F_i = \{j \in \{1,\dots,m\} : a_i b_j \in E(G)\}$. If some profile occurs at least $\sqrt{m}$ times, then on those indices the entire cross matrix $[a_i b_j]$ is constant (equal to the constant diagonal bit), which exceeds $m^{1/16}/(12W)$. Otherwise pick one index per distinct profile, keeping at least $\sqrt{m}$ indices. Grouping by the length of a longest chain ending at each profile in the inclusion order yields either a chain or an antichain of size $s \ge m^{1/4}$.
+
+\emph{Chain case.} Complement all cross bits if necessary so that the diagonal bit is $0$, and re-order the $s$ retained indices by increasing inclusion of profiles. In this order, the zeros in column $j$ form an initial segment $\{1, \dots, t_j\}$ with $t_j \ge j$. Let $\beta$ be the maximum overlap of the intervals $[j, t_j]$; greedy coloring by increasing left endpoint partitions the $s$ intervals into $\beta$ pairwise disjoint families. Thus either $\lceil \sqrt{s} \rceil$ intervals share a common point (giving an all-zero cross submatrix) or $\lceil \sqrt{s} \rceil$ intervals are pairwise disjoint (giving opposite constant strict triangles). By Erd\H{o}s--Szekeres (assigning each element the pair of lengths of a longest increasing and longest decreasing subsequence ending at it), at least $s^{1/4} \ge m^{1/16}$ of these indices are monotone in the original index order; reversing the order or complementing bits preserves the conclusion.
+
+\emph{Antichain case.} Apply Lemma~\ref{lem:prime-extraction} to the first-list rows of the $s \ge m^{1/4}$ indices to obtain at least $s/W$ indices inducing a prime graph (or a graph of order at most $3$, in which case $1 \ge m^{1/16}/(12W)$ label trivially suffices since $s/W \le 3 \implies m^{1/16}/(12W) \le 1$). When the induced subgraph is prime of order at least $4$, the matching identity supplies the hypothesis of Lemma~\ref{lem:incomparable-profiles} for the profiles $F_i$ on the full second list. Consequently, after possibly complementing, the profiles have a common core and pairwise disjoint nonempty petals, so every paired column $b_j$ (for retained $j$) is constant $0$, constant $1$, or differs from a common baseline at a single exceptional retained row. Keep a largest of these three column types (at least a $1/3$-fraction). In the exceptional type, orient an arc from each retained label $j$ to its unique exceptional row (when distinct and retained). Every induced subgraph has at most as many underlying edges as vertices, so recursive deletion of vertices of degree at most $2$ yields a $3$-coloring, whose largest color class has constant off-diagonal entries and size at least $s/(9W) \ge m^{1/4}/(9W) \ge m^{1/16}/(12W)$.
+\end{proof}
+
+\section{The pentagon comparison}\label{sec:pentagon-comparison}
+
+This section proves Theorem~\ref{thm:trace}. While \S\S\ref{sec:records}--\ref{sec:connected-delta} follow the record-extraction structure of Shi~\cite[\S6.3, Theorem 6.1]{Shi26} (and the three-copy strategy has a precedent in Shi~\cite[Lemma 6.3]{Shi26}), the pentagon discrepancy classification (\S\ref{sec:local-lemma}) and second-pin elimination (\S\ref{sec:second-pin}) are completely new and specific to $L = C_5 + \text{leaf}$.
+
+\subsection{Records of common omissions}\label{sec:records}
+
+Keep one row of $R$ per distinct word on $P$, and fix a single rank of rows sharing the same omission size $|M_a|$. To each induced pentagon $C$ in this rank, assign its \emph{color} $K(C) = \bigcap_{a \in V(C)} M_a$.
+
+\begin{lemma}[cf.\ Shi~\cite{Shi26}, \S6.3, proof of Theorem 6.1]\label{lem:color-bound}
+If at most $J_0$ distinct colors occur among all induced pentagons in the rank, then the rank has size at most $h^C (1 + n J_0)$.
+\end{lemma}
+
+\begin{proof}
+The rows belonging to no induced pentagon form a $C_5$-free graph, so they number at most $h^C$ by Theorem~\ref{thm:c5}. For every other row $a$, choose an inclusion-maximal color $K$ of an induced pentagon containing $a$. Because the five vertices of that pentagon have pairwise distinct words of equal size, $K$ is a proper subset of $M_a$; pick a pin $x \in M_a \setminus K$. The rows assigned the same pair $(K, x)$ are $C_5$-free, since any induced pentagon among them would have color containing $K \cup \{x\} \supsetneq K$, contradicting maximality. Each of the at most $n J_0$ pairs $(K, x)$ therefore has size at most $h^C$.
+\end{proof}
+
+Pick one cyclically labelled induced pentagon per color, calling each a \emph{record} with roles $0, 1, 2, 3, 4$ in cyclic order, and fix an arbitrary linear order on the $J_0$ records. Iteratively, if some currently nonfixed role takes the same vertex value on more than $\sqrt{m}$ of the current $m$ records, fix that role to that vertex and restrict to those records. After at most $5$ fixings, every vertex appearing in a variable role occurs in at most $5\sqrt{m}$ records. Greedily select records that are pairwise disjoint across all variable roles: each selected record eliminates at most $25\sqrt{m}$ others, leaving at least $\sqrt{m}/25$ records (and fixed vertices cannot occur in variable roles). \emph{Degenerate case:} if all five roles become fixed, then at most $1$ record remains, so $J_0$ is trivially bounded.
+
+Otherwise, for each of the $20$ ordered pairs $(u, v)$ of distinct roles, equal rank and distinctness of words on every record guarantee a pin in $P$ seeing role $u$ and missing role $v$ in that record. Restrict to a largest subfamily sharing the same $20$ chosen pins across all retained records, losing a factor at most $n^{20}$.
+
+Each unordered pair of variable roles now satisfies Lemma~\ref{lem:align-lists} (via~\textbf{C2} and the two opposite common pins), with constant diagonal bit equal to the pentagon bit $[uv]_F$. Apply Lemma~\ref{lem:align-lists} sequentially to the at most $\binom{5}{2} = 10$ pairs of variable roles, preserving the inherited linear order throughout (fixed roles automatically have constant cross bits).
+
+Suppose that for some role pair $(u, v)$, the upper and lower strict triangles of the cross matrix disagree. Reversing the linear order of both lists if necessary, row $u_i$ sees $v_j$ precisely for $j < i$ (when the diagonal bit is $0$) or $j \le i$ (when the diagonal bit is $1$). We claim that the graph induced on the $v$-list in this order is $T$-free (where $T$ is the ordered graph of \S\ref{sec:ordered-T}). Indeed, if four increasing labels $i_1 < i_2 < i_3 < i_4$ induced $T$ on the $v$-list, then choosing $u_{i_2}$ (for diagonal $1$) or $u_{i_3}$ (for diagonal $0$) gives a vertex seeing precisely $v_{i_1}$ and $v_{i_2}$, which are the two endpoints of the induced $P_4$ $v_{i_1}, v_{i_3}, v_{i_4}, v_{i_2}$. Together with the common pin seeing role $u$ and missing role $v$, this induces $L$ (cycle $u, v_{i_1}, v_{i_3}, v_{i_4}, v_{i_2}$ with pendant leaf at $u$). By Theorem~\ref{thm:ordered-T}, at most $h^O$ labels remain in this case.
+
+Thus we may assume that at least $2$ labels remain and that both strict triangles are equal on every role pair. Let $F$ be the five-cycle on $\{0,1,2,3,4\}$ and $F'$ the graph of off-diagonal cross bits. Whenever $F$ and $F'$ disagree on a pair $\{u, v\}$, every two labels form a cross matching (or complementary matching), so by Lemma~\ref{lem:matching-identity} the graphs induced within the $u$-list and the $v$-list on the retained labels are isomorphic. If some edge $uv \in E(F)$ is missing from $F'$, then the $u$-list and $v$-list have strictly their diagonal matching between them; any induced pentagon in the $u$-list would acquire the matched vertex of the $v$-list as a pendant leaf, inducing $L$. Hence at most $h^C$ labels remain in this case by Theorem~\ref{thm:c5}.
+
+\subsection{Connected sets of added diagonals}\label{sec:connected-delta}
+
+It remains that $E(F) \subseteq E(F')$. Put $\Delta = E(F') \setminus E(F)$, a subset of the five diagonals $\{02, 03, 13, 14, 24\}$ of the pentagon. Note that:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item Between any two distinct connected components of the graph $(\{0,1,2,3,4\}, \Delta)$ (including isolated vertices), the off-diagonal cross bit equals the pentagon bit, so mixing labels from arbitrary records across distinct components always preserves the original pentagon adjacencies.
+\item Within every nonsingleton component $D$ of $\Delta$, every role in $D$ is variable (since a fixed role has identical on- and off-diagonal bits to every other role), and by Lemma~\ref{lem:matching-identity} along the edges of $\Delta[D]$, all roles in $D$ induce the \emph{same} label graph $Q$ with $h(Q) \le h$.
+\item Because $|V(F)| = 5$ and every nonsingleton component has at least $2$ vertices, there are \emph{at most two} nonsingleton components of $\Delta$.
+\end{itemize}
+
+Let $X \subseteq P$ be the set of pins omitted by at least one entire surviving record. For each label $i$ and each component $D$ of $\Delta$, let $K_D(i)$ be the set of pins in $X$ omitted by every role of $D$ at label $i$. Then the color of record $i$ (within $X$) is $\bigcap_D K_D(i)$. For every isolated role $u$ (not incident to $\Delta$), we have $K_{\{u\}}(i) = X$: if some pin $x \in X$ saw $u_i$, filling the other four roles from a record omitting $x$ would produce an induced pentagon on which $x$ sees only $u_i$, violating~\textbf{C1}.
+
+Fix one nonsingleton component $D$ of $\Delta$, pick one label per distinct projection $K_D(i)$, and pass to a largest equal-size rank of the sets $K_D(i)$ at a factor cost at most $n + 1$. For $x \in X$, write $S_i(x) \subseteq D$ for the set of roles in $D$ seen by $x$ at label $i$, so $x \in K_D(i) \iff S_i(x) = \varnothing$. Whenever we study a single pin $x \in X$, all roles outside $D$ may be filled from a record omitting $x$ (even one discarded during ranking); we never assume a single outside record omits two different pins simultaneously.
+
+\subsection{Two equal nonempty supports and one empty support}\label{sec:local-lemma}
+
+\begin{lemma}[Discrepancy Table]\label{lem:discrepancy-table}
+Let $D$ be a nonsingleton component of $\Delta$ with label graph $Q$, let $0, 1, 2$ be three pairwise nonadjacent labels in $Q$, and let $x \in X$ satisfy $S_0(x) = S_1(x) = S \ne \varnothing$ and $S_2(x) = \varnothing$. Up to dihedral relabelling of the pentagon, the only nonempty supports $S \subseteq D$ not forcing an induced $L$ are those in the final column of Table~\ref{tab:discrepancy-63}.
+\end{lemma}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete certificate table for Lemma~\ref{lem:discrepancy-table} across all five dihedral orbits of connected nonempty subsets $\Delta[D]$ of the five pentagon diagonals ($21$ labelled sets in total). Positions are indexed in hexadecimal by $5i + u$ ($i \in \{0,1,2\}$, $u \in \{0,1,2,3,4\}$); outside roles $u \notin D$ use only position $u$ (label $0$) filled from a record omitting $x$. A dash indicates no nonempty support survives.}\label{tab:discrepancy-63}
+\footnotesize
+\begin{tabular}{@{}rlll@{}}
+\toprule
+Row & Edges of $\Delta[D]$ & Certificates in order & Surviving $S$ \\
+\midrule
+1 & \texttt{02} & \texttt{01234, 0432} & -- \\
+2 & \texttt{02 03} & \texttt{01234, 01a3, 0432} & $\{2,3\}$ \\
+3 & \texttt{02 03 13} & \texttt{04a2, 01234, 1d43, 0123, 0825, 8063} & $\{1,2\}$ \\
+4 & \texttt{02 03 13 14} & \texttt{0ea2, 1cb4, 01234, 0d23, 8063, 1043, 0825, 2104, 1936} & -- \\
+5 & \texttt{02 03 13 14 24} & \texttt{01234, 01a3, 10b3, 0c32, 2e04, 0825, 0d23, 2907, 04a2, 8063, 1234} & $\{0,1,2,3,4\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+The five diagonals of $C_5$ themselves form a five-cycle, so every connected nonempty subset $\Delta[D]$ is a path of length $1, 2, 3,$ or $4$, or the full $5$-cycle, giving exactly the five dihedral orbits in Table~\ref{tab:discrepancy-63} ($21$ labelled sets in total). Index position $(i, u)$ in hexadecimal by $5i + u$, using only label $0$ for outside roles $u \notin D$ (filled from a record omitting $x$). Because $0, 1, 2$ are pairwise nonadjacent in $Q$, two distinct positions $5i + u$ and $5j + v$ are adjacent precisely when
+\begin{equation}\label{eq:table-adj}
+  u - v \equiv \pm 1 \pmod 5 \qquad \text{or} \qquad \bigl(i \ne j \text{ and } uv \in \Delta[D]\bigr);
+\end{equation}
+in particular, repeated roles ($u = v$) are nonadjacent. On these positions, the adjacency bit to pin $x$ is $[i < 2][u \in S]$ (note that at every outside position $u \notin D$, the pin bit is automatically $0$ because $S \subseteq D$ and outside roles come from a record omitting $x$).
+
+Every $4$-character string in Table~\ref{tab:discrepancy-63} is an induced $P_4$ under~\eqref{eq:table-adj}, and every $5$-character string is an induced $C_5$. A support $S$ is eliminated whenever a $4$-string has hit pattern $1001$ (violating~\textbf{C2}) or a $5$-string has exactly one hit (violating~\textbf{C1}). Encoding $S$ by its bitmask $\sum_{u \in S} 2^u$, the successive groups of newly deleted masks for each row (separated by slashes) are:
+\begin{align*}
+  \text{Row 1:} &\quad 1, 4 \; / \; 5; \\
+  \text{Row 2:} &\quad 1, 4, 8 \; / \; 9, 13 \; / \; 5; \\
+  \text{Row 3:} &\quad 5, 7, 13, 15 \; / \; 1, 2, 4, 8 \; / \; 10, 11, 14 \; / \; 9 \; / \; 3 \; / \; 12; \\
+  \text{Row 4:} &\quad 5, 7, 13, 15, 21, 23, 29, 31 \; / \; 18, 19, 22, 26, 27, 30 \; / \; 1, 2, 4, 8, 16 \; / \\
+                &\quad 9, 11, 25 \; / \; 12, 24, 28 \; / \; 10, 14 \; / \; 3, 17 \; / \; 20 \; / \; 6; \\
+  \text{Row 5:} &\quad 1, 2, 4, 8, 16 \; / \; 9, 13, 25, 29 \; / \; 10, 14, 26, 30 \; / \; 5, 7, 21, 23 \; / \\
+                &\quad 20, 22, 28 \; / \; 3, 17, 19 \; / \; 11, 27 \; / \; 6, 12 \; / \; 15 \; / \; 24 \; / \; 18.
+\end{align*}
+In every row, this exhausts all nonempty masks supported on $D$ except the stated survivor. In \texttt{EhC5Leaf/\allowbreak TableAndOutside.lean}, the theorem \texttt{section63\_\allowbreak table\_\allowbreak all\_\allowbreak rows\_\allowbreak certified} kernel-verifies one selected induced-$L$ witness for each required nonsurvivor mask across the five canonical representatives; the successive deletion groups above, non-embeddability of surviving masks, and blind enumeration across all $21$ labelled connected sets are checked in \texttt{verify\_c5\_pendant.py} (while exhaustiveness of the five dihedral orbits is the paper argument above).
+\end{proof}
+
+\subsection{Removing exceptions and using the second pin}\label{sec:second-pin}
+
+On the retained equal-rank labels of our fixed nonsingleton component $D$, construct an auxiliary directed graph as follows:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item For each pin $x \in X$ and each label $i$ with $S_i(x) = \varnothing$, place a directed arc $i \to j$ to every $Q$-nonneighbor $j \ne i$ whose support $S_j(x)$ is nonempty and is \emph{not} the surviving support in Table~\ref{tab:discrepancy-63}. For fixed $(i, x, S)$, Lemma~\ref{lem:discrepancy-table} implies that the set of such targets $j$ with $S_j(x) = S$ is a clique in $Q$, hence has size at most $h$. Summing over all $n$ pins and at most $31$ nonempty supports contributes at most $31 n h$ out-arcs per label.
+\item In Row~5 (the full $5$-cycle of diagonals), additionally place a directed arc $i \to j$ from each label $i$ having full support $S_i(x) = \{0,1,2,3,4\}$ to every $Q$-nonneighbor $j$ with $S_j(x) = \varnothing$. For fixed $(i, x)$, these negative $Q$-nonneighbors form a clique in $Q$: if $j_1, j_2$ were nonadjacent in $Q$ (relabelling $i = 0$, $j_1 = 1$, $j_2 = 2$), then the path $0_0, 2_1, 0_2, 2_0$ (hexadecimal \texttt{07a2}) is induced by~\eqref{eq:table-adj} with pin $x$ seeing precisely its ends $0_0$ and $2_0$, violating~\textbf{C2}. This adds at most $n h$ out-arcs per label.
+\end{itemize}
+Every induced subgraph of the underlying undirected marked graph has average degree at most $64 n h$, so recursive deletion of a minimum-degree vertex and greedy coloring yield an unmarked subset $I_0$ retaining at least a $1/(64nh + 1)$-fraction of the labels.
+
+Consider any two $Q$-nonadjacent labels $i, j \in I_0$. Since their omission sets $K_D(i), K_D(j)$ are distinct and have equal size, there exist pins $x \in K_D(j) \setminus K_D(i)$ and $y \in K_D(i) \setminus K_D(j)$. Because $I_0$ has no marked arcs, in Rows~1, 4, and~5 no such pair $\{i,j\}$ can exist, so $Q[I_0]$ is a clique of size at most $h$.
+
+\begin{proposition}[Direct two-label clique exclusion for Row~3]\label{prop:row3-clique}
+In Row~3 ($\Delta = \{02, 03, 13\}$, surviving support $S = \{1,2\}$), the graph $Q[I_0]$ is also a clique, so $|I_0| \le h$.
+\end{proposition}
+
+\begin{proof}
+Suppose $i, j \in I_0$ are nonadjacent in $Q$, and choose $x \in K_D(j) \setminus K_D(i)$ and $y \in K_D(i) \setminus K_D(j)$. Since $I_0$ is unmarked, $S_i(x) = S_j(y) = \{1, 2\}$ and $S_j(x) = S_i(y) = \varnothing$. The rows $2_i$ and $1_j$ are adjacent (pentagon edge $12$), with $x$ seeing $2_i$ and missing $1_j$ while $y$ sees $1_j$ and misses $2_i$. Constraint~\textbf{C3} therefore forces $xy \in E(G)$. Now consider the six vertices
+\[
+  1_j,\; y,\; x,\; 1_i,\; 0_i,\; 3_i,
+\]
+using no outside roles and no third label. Table~\ref{tab:row3-15pairs} verifies all $15$ unordered pairs: the first five vertices form an induced pentagon $1_j - y - x - 1_i - 0_i - 1_j$, and $3_i$ is a pendant leaf seeing only $1_j$ (via the added diagonal $13 \in \Delta$), inducing $L$. This contradiction shows $Q[I_0]$ is a clique.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 15-pair verification for Proposition~\ref{prop:row3-clique} (Row~3: $\Delta = \{02,03,13\}$, $S=\{1,2\}$, cycle $1_j - y - x - 1_i - 0_i$, pendant leaf $3_i$ at $1_j$). Formally checked as a local $15$-pair embedding in \texttt{EhC5Leaf.row3\_two\_label\_clique\_forces\_L}.}\label{tab:row3-15pairs}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Pair(s) & Bit & Forced by \\
+\midrule
+$1_j y,\; x 1_i$ & $1$ & $1 \in S_j(y)$ and $1 \in S_i(x)$ \\
+$xy$ & $1$ & Constraint~\textbf{C3} on the edge $2_i 1_j$ \\
+$1_i 0_i,\; 1_j 0_i$ & $1$ & Pentagon edge $01 \in E(F) \subseteq E(F')$ \\
+$1_j 3_i$ & $1$ & Added diagonal $13 \in \Delta$ across distinct labels $i \ne j$ \\
+$1_j x,\; y 1_i$ & $0$ & $S_j(x) = \varnothing$ and $S_i(y) = \varnothing$ \\
+$1_j 1_i$ & $0$ & $ij \notin E(Q)$ \\
+$x 0_i,\; x 3_i,\; y 0_i,\; y 3_i$ & $0$ & $0, 3 \notin S = \{1,2\}$ (and $S_i(y) = \varnothing$) \\
+$1_i 3_i,\; 0_i 3_i$ & $0$ & Same label $i$; $13, 03 \notin E(F)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only Row~2 ($\Delta = \{02, 03\}$, $D = \{0, 2, 3\}$, surviving support $S = \{2, 3\}$) remains, where two labels do not yet suffice and we invoke a third label together with outside role~$4$. The key subtle point is proving that role~$4$ misses \emph{both} pins without assuming that a single record omits both pins simultaneously.
+
+\begin{proposition}[Outside-role exclusion for Row~2]\label{prop:row2-outside}
+In Row~2 ($D = \{0, 2, 3\}$), let $y \in X$ satisfy $S_i(y) = \varnothing$ at some label $i$, and let $4'$ be the role-$4$ vertex of any surviving record. Then $y$ is nonadjacent to $4'$.
+\end{proposition}
+
+\begin{proof}
+Fill the two outside roles $1, 4$ from the record containing $4'$ (calling them $1', 4'$), and fill the three $D$-roles $0, 2, 3$ from label $i$. Because distinct components of $\Delta$ preserve original pentagon adjacencies across arbitrary label choices, $0_i, 1', 2_i, 3_i, 4'$ is an induced pentagon on which $y$ misses $0_i, 2_i, 3_i$. If $y$ saw $4'$, then either $y$ misses $1'$ (so $y$ sees only $4'$ on the pentagon, violating~\textbf{C1}) or $y$ sees $1'$ (so $y$ sees precisely the ends of the induced $P_4$ $1', 2_i, 3_i, 4'$, violating~\textbf{C2}). Thus $4' y \notin E(G)$.
+\end{proof}
+
+\begin{lemma}[Three-label exclusion for Row~2]\label{lem:row2-triple}
+In Row~2 ($\Delta = \{02,03\}$, $S = \{2,3\}$), the graph $Q[I_0]$ contains no stable set of size $3$, and consequently $|I_0| \le h(h + 1)$.
+\end{lemma}
+
+\begin{proof}
+Suppose $i, j, k \in I_0$ are pairwise nonadjacent in $Q$. Choose $x \in K_D(j) \setminus K_D(i)$ and $y \in K_D(i) \setminus K_D(j)$. Since $I_0$ is unmarked and each pin is negative at one of $\{i,j\}$, every nonempty support of $x$ or $y$ on $\{i, j, k\}$ equals $S = \{2, 3\}$; in particular, neither $x$ nor $y$ sees $0_k$. The rows $2_i$ and $3_j$ are adjacent (pentagon edge $23$), with $x$ seeing $2_i$ and missing $3_j$ while $y$ sees $3_j$ and misses $2_i$, so~\textbf{C3} forces $xy \in E(G)$.
+
+Now choose role $4$ (call it $4'$) from any record omitting $x$. Then $4'$ misses $x$ by choice of record, and $4'$ misses $y$ by Proposition~\ref{prop:row2-outside} (applied at label $i$, where $S_i(y) = \varnothing$). Table~\ref{tab:row2-15pairs} verifies all $15$ pairs on $\{0_k, 2_j, y, x, 2_i, 4'\}$: the first five form an induced pentagon $0_k - 2_j - y - x - 2_i - 0_k$ and $4'$ is a pendant leaf at $0_k$, inducing $L$.
+
+Thus $Q[I_0]$ has no stable triple. Every non-neighborhood in $Q[I_0]$ (excluding the vertex itself) is therefore a clique of size at most $h$, so the complement of $Q[I_0]$ has maximum degree at most $h$ and is $(h+1)$-colorable. Each color class is a clique of $Q[I_0]$ of size at most $h$, yielding $|I_0| \le h(h + 1)$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 15-pair verification for Lemma~\ref{lem:row2-triple} (Row~2: $\Delta = \{02,03\}$, $S=\{2,3\}$, cycle $0_k - 2_j - y - x - 2_i$, pendant leaf $4'$ at $0_k$). Formally checked as a local $15$-pair embedding in \texttt{EhC5Leaf.row2\_three\_label\_forces\_L}.}\label{tab:row2-15pairs}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Pair(s) & Bit & Forced by \\
+\midrule
+$2_j y,\; x 2_i$ & $1$ & $2 \in S_j(y)$ and $2 \in S_i(x)$ \\
+$0_k 2_j,\; 0_k 2_i$ & $1$ & Added diagonal $02 \in \Delta$ across distinct labels \\
+$xy$ & $1$ & Constraint~\textbf{C3} on the edge $2_i 3_j$ \\
+$0_k 4'$ & $1$ & Pentagon edge $04 \in E(F)$, with $4 \notin D$ \\
+$0_k x,\; 0_k y$ & $0$ & Supports at $k$ are $\varnothing$ or $S=\{2,3\}$, and $0 \notin S$ \\
+$2_j x,\; y 2_i$ & $0$ & $S_j(x) = \varnothing$ and $S_i(y) = \varnothing$ \\
+$2_j 2_i$ & $0$ & $ij \notin E(Q)$ \\
+$2_j 4',\; 2_i 4'$ & $0$ & Pentagon non-edge $24 \notin E(F)$, with $4 \notin D$ \\
+$x 4'$ & $0$ & $4'$ taken from a record omitting $x$ \\
+$y 4'$ & $0$ & Proposition~\ref{prop:row2-outside} (using $S_i(y) = \varnothing$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Trace exponent}\label{sec:trace-exponent}
+
+\begin{proof}[Proof of Theorem~\ref{thm:trace}]
+For every nonsingleton component $D$ of $\Delta$ (in all five rows of Table~\ref{tab:discrepancy-63}), restoring the equal-size rank and the marked colors bounds the number of distinct projections $K_D(i)$ by
+\[
+  (n + 1)(64 n h + 1) h (h + 1) \;\le\; U^{10}
+\]
+(verified for all $n, h \ge 1$ in \texttt{EhC5Leaf.section65\_poly\_bounds}). Since $\Delta$ has at most two nonsingleton components (and isolated components have constant projection $X$), the total number of distinct colors among surviving records in this final branch is at most $(U^{10})^2 = U^{20} \le U^{50}$.
+
+Combining all stopping branches of \S\ref{sec:records} (all five roles fixed $\le 1$; disagreeing strict triangles $\le h^O$; missing edge of $F$ $\le h^C$; final branch $\le U^{20}$), the number of surviving records after the at most $10$ applications of Lemma~\ref{lem:align-lists} is at most $U^{T_*}$, where $T_* = \max(C, O, 60)$. Because $12 W = 12(4h + 2) n h^2 \le U^8$, reversing one application of Lemma~\ref{lem:align-lists} replaces an exponent $q$ by at most $16(q + 8)$; after $10$ reversals, the exponent is at most $16^{10}(T_* + 10)$. Adding $20$ for the $20$ common pins, and reversing at most $6$ earlier selections of size at least $\sqrt{m}/25$ (each replacing $q$ by at most $2(q + 3)$, since $25 \le U^3$), gives
+\[
+  J_0 \;\le\; U^{64(26 + 16^{10}(T_* + 10))}.
+\]
+Applying Lemma~\ref{lem:color-bound} and summing over the at most $n + 1 \le U$ omission ranks yields at most
+\[
+  U \cdot h^C (1 + n J_0) \;\le\; U^{C + 64(26 + 16^{10}(T_* + 10)) + 3} \;\le\; U^d
+\]
+distinct words, proving Theorem~\ref{thm:trace}.
+\end{proof}
+
+\section{From traces to accurate pairs of teeth}\label{sec:accurate-pairs}
+
+Put
+\begin{equation}\label{eq:sec7-consts}
+  a_0 = 128 C^2, \qquad R_* = 8 d, \qquad L_* = 1024 R_*^2,
+\end{equation}
+where $a_0 = q(C)$ is the counting exponent of Lemma~\ref{lem:sampling} for $C_5$. Throughout this section, consider a special $k$-comb in $J = \barG$ with $k \ge 2^{24}$, equal tooth size $w$, and special vertex $r$. For any tooth $i$, its handle $a_i$ plays the role of $e$ in $G$ for rows in tooth $i$ and pins in the union of the other $k - 1$ teeth: in $G$, $a_i r$ is an edge, $a_i$ is complete to the other teeth and anticomplete to tooth $i$, and $r$ is anticomplete to all teeth. Hence Theorem~\ref{thm:trace} applies to every subcollection of rows in tooth $i$ and pins in the remaining teeth. Moreover, across any two distinct teeth $i \ne j$, a cross matching forces equal internal bits in $G$ (and hence also in $J$): if the internal bits differed, apply~\textbf{C3} with the edge side as rows, the non-edge side as pins, and the handle of the edge side as $e$.
+
+\subsection{Cells in a tooth}\label{sec:cells}
+
+The metric-sampling, cross-tooth matching, and accuracy-upgrade steps of this section follow Shi~\cite[Lemmas 7.2--7.4 and Corollary 7.5]{Shi26}.
+
+\begin{lemma}[Cells in a tooth; cf.\ Shi~\cite{Shi26}, Lemma 7.3]\label{lem:cells}
+Set $p = k^{-64}$, $m = k^{L_*} = p^{-16 R_*^2}$, and $\rho = k^{-48}$. In a special $k$-comb in $J$ with $k \ge 2^{24}$ and equal tooth size $w$, either some tooth contains a $k^{-64}$-restricted subset of size at least $w/(2m^2)$, or we can select one subset $C_i$ (a \emph{cell}) of size at least $w/(8m^2)$ from each tooth $i = 1, \dots, k$ such that the resulting $k$-blockade $(C_1, \dots, C_k)$ has error at most $k^{-32}$.
+\end{lemma}
+
+\begin{proof}
+For a fixed tooth $T_i$, equip $P_i = \bigcup_{j \ne i} T_j$ with the uniform probability measure, and define the distance between two rows $u, v \in T_i$ as the measure of the symmetric difference of their neighborhoods on $P_i$.
+
+We first claim that any $m$ rows in $T_i$ at pairwise distance greater than $\rho$ have homogeneous number at least $m^{1/R_*}$. Draw $N = m^{1/(2R_*)} = k^{512 R_*}$ pins independently and uniformly from $P_i$. The probability that a fixed pair of the $m$ rows fails to be distinguished is at most $(1 - \rho)^N \le \exp(-\rho N)$. Since $k \ge 2^{24}$ and $R_* \ge 8$, we have $k^{512 R_* - 48} > 2048 R_*^2 \ln k$, whence $m^2 \exp(-\rho N) < 1$. Fix a sample of at most $N$ distinct pins distinguishing all $m$ rows. If $h$ on these $m$ rows were strictly less than $m^{1/R_*}$, then $U = N + h + 2 \le 4 m^{1/R_*}$, and Theorem~\ref{thm:trace} would give
+\[
+  m \;\le\; (4 m^{1/R_*})^d \;\le\; m^{2d / R_*} \;=\; m^{1/4} \;<\; m,
+\]
+a contradiction.
+
+Now partition $T_i$ greedily into cells: maintain a residual set $Z \subseteq T_i$ with $|Z| > w/2$. If no closed radius-$\rho$ ball around a vertex of $Z$ contains at least $|Z|/(4m^2)$ members of $Z$ (which in particular requires $|Z| > 4m^2$, since every closed ball contains its center), then $m$ independent uniform draws from $Z$ are pairwise at distance greater than $\rho$ with probability at least $1 - \binom{m}{2}/(4m^2) > 7/8$. Because pairwise distance greater than $\rho > 0$ already implies pairwise distinctness, these $m$ draws contain $t = \lceil m^{1/R_*} \rceil$ distinct homogeneous vertices with probability strictly greater than $7/8 > 1/4$. By Lemma~\ref{lem:sampling}(a) with $r = R_*$, $Z$ must then contain a $k^{-64}$-restricted subset of size at least $|Z|/m^2 \ge w/(2m^2)$. Otherwise, remove the intersection of such a ball with $Z$ as a cell of size at least $|Z|/(4m^2) \ge w/(8m^2)$ and diameter at most $2\rho$, and repeat while $|Z| > w/2$.
+
+If the restricted outcome never occurs in any tooth, each tooth $T_i$ contains pairwise disjoint cells covering at least $w/2$ vertices, each of size at least $w/(8m^2)$ and diameter at most $2\rho$. Select one cell $C_i$ per tooth independently with probability proportional to $|C_i|$, and inside each $C_i$ pick a uniform representative $u_i$ and an independent uniform test vertex $v_i$. Predict every pair $(C_i, C_j)$ by the adjacency bit $[u_i u_j]$. The expected error density of $(C_i, C_j)$ equals $\Prob([v_i v_j] \ne [u_i u_j]) \le \Prob([v_i v_j] \ne [u_i v_j]) + \Prob([u_i v_j] \ne [u_i u_j])$. Because $C_i$ has diameter at most $2\rho$ on $P_i$, replacing $v_i$ by $u_i$ changes at most $2\rho (k - 1) w$ coordinates in $T_j$, while $v_j$ has marginal point probabilities at most $2/w$ on $T_j$; hence each of the two terms is at most $4 k \rho$, giving expected error at most $8 k \rho$ per pair. Summing over all $\binom{k}{2}$ pairs gives total expected error at most $4 k^3 \rho = 4 k^{-45} < k^{-32}$. Fix a choice of $(C_1,\dots,C_k)$ and representatives realizing total error at most $k^{-32}$; then every individual pair has error at most $k^{-32}$.
+\end{proof}
+
+\subsection{Improving the accuracy}\label{sec:accuracy}
+
+\begin{lemma}[Accuracy upgrade; cf.\ Shi~\cite{Shi26}, Lemma 7.4 and Corollary 7.5]\label{lem:accuracy-upgrade}
+Let $0 < f \le 1/2$ and suppose $k \le 8/f$. In the cell outcome of Lemma~\ref{lem:cells}, we obtain a blockade of length $k \le l \le 8/f$, width at least $w/(16 m^2 l^2)$, and error at most $f$.
+\end{lemma}
+
+\begin{proof}
+Orient each unordered pair of cells $(C_i, C_j)$ arbitrarily as source $X$ and target $Y$, and consider the bipartite incidence graph of the minority (disagreement) bit between $X$ and $Y$, which has total edge density at most $k^{-32}$. Temporarily set aside all source vertices in $X$ with more than $k^{-16}|Y|$ disagreements in $Y$ (at most $k^{-16}|X|$ vertices), and apply Corollary~\ref{cor:capped-comb} to the remaining source vertices into $Y$ with $p = k^{-16}$ and $g = f/8$.
+
+If a comb occurs for some pair $(X, Y)$, its length satisfies $k^8 \le l \le 8/f$ and its teeth have width at least $|Y|/l^2 \ge w/(8 m^2 l^2)$. Any two handles of this comb together with one vertex from each of their two teeth form a cross matching between the two original teeth of the special comb (whether the minority bit was adjacency or non-adjacency). By the matching identity across teeth (established at the start of \S\ref{sec:accurate-pairs}), the adjacency bit between the two teeth equals the fixed bit between their handles. Hence the $l$ teeth form a \emph{pure} blockade (zero error!) of the required length and width.
+
+If no comb occurs for any pair, perform simultaneously in every cell all source deletions (at most $k^{-16}$ fraction per incident pair) and all target deletions from Corollary~\ref{cor:capped-comb} (at most $20 k^{-8}$ fraction per incident pair). Each cell loses at most fraction $k(k^{-16} + 20 k^{-8}) < 1/2$, leaving size at least $|C_i|/2 \ge w/(16 m^2) \ge w/(16 m^2 k^2)$. Every surviving source vertex has fewer than $f|Y|/8$ errors into the retained target of size at least $|Y|/2$, so every cross error density is at most $f/4 < f$.
+\end{proof}
+
+\section{Prescribed length with polynomial width}\label{sec:prescribed-length}
+
+Define the next tier of explicit constants:
+\begin{equation}\label{eq:sec8-consts}
+  B = \lambda + 100(a_0 + L_* + 1), \qquad D_* = 4B, \qquad E = (4D_* + 8)(3D_* + 10).
+\end{equation}
+
+\begin{theorem}[Prescribed-length weakly pure blockades]\label{thm:prescribed-length}
+For every integer $t > 2^{24}$ and every $L$-free graph $G$ on $n > t^E$ vertices, $G$ contains a $t$-blockade of width at least $t^{-E} n$ and error at most $t^{-2}$.
+\end{theorem}
+
+We isolate two ingredients before proving Theorem~\ref{thm:prescribed-length}.
+
+\paragraph{The leaf step.}
+For any vertex set $Q$ of size $s$ and any $0 < z \le z_0$, apply Lemma~\ref{lem:sampling}(b) and Theorem~\ref{thm:c5} in $G[Q]$ with $p = z^{16}$ and $r = C$ (so $p^{q(C)} = z^{16 a_0}$). Either $Q$ contains a $z^{16}$-restricted subset of size at least $z^{16 a_0} s$, or $G[Q]$ contains at least $z^{16 a_0} s^5$ induced labelled pentagons. In the latter case, by averaging over the first four positions, there exist four fixed \emph{anchor} vertices $U_0 \subseteq Q$ and an \emph{extension} set $X \subseteq Q \setminus U_0$ of size at least $z^{16 a_0} s$ such that $U_0 \cup \{x\}$ induces $C_5$ for every $x \in X$. Because $G$ is $L$-free, every vertex outside $U_0 \cup X$ that misses all four anchors in $G$ must also miss every vertex of $X$ in $G$ (any edge would attach a pendant leaf to the pentagon). This property passes to every subset of $X$.
+
+\begin{lemma}[Local refinement]\label{lem:local-refinement}
+Set $f = t^{-4D_* - 4}$. On any nonempty induced subgraph $G[V]$, either:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+\item $V$ contains a $t^{-8}$-restricted subset of size at least $(f/8)^{2B} |V|$, or
+\item $V$ contains a blockade of length $2 \le l \le 8/f$, width at least $l^{-D_*} |V|$, and error at most $f$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Start at $z = z_0$ with the $\eps$-restricted subset $W \subseteq V$ of Lemma~\ref{lem:fixed-sparsity}; since $B \ge \lambda$, we have $|W| \ge z^B |V|$ and $W$ is $z^8$-restricted. While $z > 1/t$, we either produce outcome~(ii) or restart at a smaller scale $z' \le z^2$ with $z' \ge (f/8)^2$ and a $(z')^8$-restricted subset $W'$ of size at least $(z')^B |V|$. Whenever the loop crosses $z \le 1/t$, we still have $z \ge (f/8)^2$ (since every step decreases $z$ to at least $(f/8)^2$), so $W$ is $t^{-8}$-restricted of size at least $(f/8)^{2B} |V|$, giving outcome~(i).
+
+Fix a scale $z > 1/t$ and work on remainders $Q \subseteq W$ of size $s \ge |W|/2$, so $\Delta(Q) \le 2 z^8 s$ in the sparse sign of $W$. If $s \le z^{-16 a_0}$, a singleton gives an ordinary restart at $z' = z^2$ because $1 \ge z^{16 a_0} s \ge (z^2)^B |V|$ (using $B \ge 16 a_0 + 1$). Any other ordinary restart at $z' = z^2$ of size at least $z^{16 a_0} |W|/2$ likewise satisfies $z^{16 a_0} z^B |V| / 2 \ge z^{2B} |V|$.
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Case 1: $G$ is the sparse sign.} Apply the leaf step to $Q$. A $z^{16}$-restricted outcome triggers an ordinary restart. Otherwise retain $\lceil z^{16 a_0} s \rceil$ vertices of $X$ as a block, and pass to the remainder of $Q \setminus (U_0 \cup X)$ missing all four anchors in $G$. This loses at most $(8 z^8 + 6 z^{16 a_0}) s$ vertices, and all subsequent blocks are anticomplete to the saved block.
+\item \emph{Case 2: $J$ is the sparse sign.} If $\Delta(J[Q]) \le z^{16} s$, restart ordinarily at $z' = z^2$. Otherwise pick $v \in Q$ with $Y = N_{J[Q]}(v)$ of size $|Y| > z^{16} s$. Outside $Y \cup \{v\}$, discard all vertices having more than $z^4 |Y|$ neighbors in $Y$ in $J$; by double-counting edges from $Y$ (each vertex of $Y$ has $J$-degree at most $2 z^8 s$), at most $2 z^4 s$ vertices are discarded. Apply Corollary~\ref{cor:capped-comb} in $J$ from the remaining candidates into $Y$ with $p = z^4$ and $g = f/8$.
+  \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item In the deletion outcome, keep the surviving subset of $Y$ (of size at least $(1 - 20 z^2) |Y| > z^{16} s / 2$) as a block, and take the remaining candidates as the new remainder. Total loss from $Q$ is at most $3 z^4 s$, and every future vertex has fewer than $f |Y| / 8 < (f/4)|Y_{\mathrm{surv}}|$ neighbors in the saved block.
+  \item In the comb outcome, we obtain a special comb in $J$ with special vertex $v$ and length $k$ satisfying $z^{-2} \le k \le 8/f$. In particular, $k \ge z^{-2}$ implies the stronger scale bound
+  \begin{equation}\label{eq:comb-width}
+    z \;\ge\; k^{-1/2},
+  \end{equation}
+  so the comb width is at least
+  \[
+    \frac{|Y|}{k^2} \;>\; \frac{z^{16} |W|}{2 k^2} \;\ge\; \frac{k^{-8} |W|}{2 k^2} \;=\; \frac{|W|}{2 k^{10}} \;\ge\; \frac{|W|}{k^{11}}
+  \]
+  (using $k \ge z_0^{-2} = 2^{48} \ge 2$). Equalize the teeth to size $w = \lceil |W|/k^{11} \rceil$ and apply Lemmas~\ref{lem:cells} and~\ref{lem:accuracy-upgrade}. A $k^{-64}$-restricted outcome has size at least $w/(2 k^{2L_*}) \ge k^{-2L_* - 12} |W|$. Restart at $z' = k^{-2}$: then $z' \le z^2$, $z' \ge (f/8)^2$, $k^{-64} \le (z')^8$, and using $z \ge k^{-1}$ (weaker than~\eqref{eq:comb-width}) and $B \ge 2L_* + 12$ we have $z^B k^{-2L_* - 12} \ge k^{-2B} = (z')^B$. Otherwise Lemma~\ref{lem:accuracy-upgrade} yields a blockade of length $k \le l \le 8/f$, error at most $f$, and width at least
+  \[
+    \frac{w}{16 k^{2L_*} l^2} \;\ge\; \frac{z^B |V|}{16 k^{11 + 2L_*} l^2} \;\ge\; l^{-D_*} |V|
+  \]
+  (since $l \ge k$, $z \ge l^{-1}$, and $D_* = 4B \ge B + 2L_* + 20$), giving outcome~(ii).
+  \end{itemize}
+\end{itemize}
+If neither a restart nor a comb occurs in either case, stop after $l = \lceil 1/z \rceil$ rounds. Total loss across all rounds is at most $l \cdot 3 z^4 |W| \le 6 z^3 |W| < |W|/2$, so every round operates on an admissible remainder $s \ge |W|/2$, yielding a blockade of length $2 \le l \le 8/f$, error at most $f$, and width at least $z^{16 a_0} |W|/4 \ge l^{-D_*} |V|$ (as $D_* = 4B \ge B + 16 a_0 + 3$).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prescribed-length}]
+Maintain a partition (more precisely, a disjoint family of parts) starting with $\{V(G)\}$. While fewer than $t$ parts exist, apply Lemma~\ref{lem:local-refinement} to a largest current part $V$. Observe that whenever a part $V$ is replaced by $l \ge 2$ children each of size at least $l^{-D_*} |V|$, the potential $\sum_P (|P|/n)^{1/D_*}$ is nondecreasing (each child contributes at least $l^{-1} (|V|/n)^{1/D_*}$), so it stays at least $1$. Hence before reaching $t$ parts, the largest part always satisfies $|V| \ge t^{-D_*} n$.
+
+If outcome~(i) of Lemma~\ref{lem:local-refinement} occurs on $V$, we obtain a $t^{-8}$-restricted subset $S \subseteq V$ of size at least
+\[
+  (f/8)^{2B} t^{-D_*} n \;\ge\; t^{-D_* - 2B(4D_* + 7)} n
+\]
+(using $8/f = 8 t^{4D_* + 4} \le t^{4D_* + 7}$). Discard all other parts and partition $S$ into $t$ equal pieces (dropping any remainder). Since $D_* + 2B(4D_* + 7) + 2 < E$ and $n > t^E$, each piece has size at least $|S|/(2t) \ge t^{-E} n$, and every cross pair has density at most $2 t^{-7} < t^{-2}$ in the sparse sign.
+
+If outcome~(ii) occurs with $l \ge t$, keep any $t$ of the $l$ children directly; since $l \le 8/f \le t^{4D_* + 7}$ and $D_*(4D_* + 8) \le E$, each child has size at least $l^{-D_*} |V| \ge t^{-D_*(4D_* + 8)} n \ge t^{-E} n$ and pairwise error at most $f < t^{-2}$. Otherwise $2 \le l < t$: replace $V$ by its $l$ children (increasing the number of parts), noting that every created child has size at least $t^{-2D_*} n$. Once at least $t$ parts exist, keep any $t$ of them; each has size at least $t^{-2D_*} n \ge t^{-E} n$. For any two final parts, look at the first split separating them: restricting both sides from parent size at most $n$ to child sizes at least $t^{-2D_*} n$ multiplies the error density by at most $(t^{2D_*})^2 = t^{4D_*}$, leaving error at most $t^{4D_*} f = t^{-4} < t^{-2}$.
+\end{proof}
+
+\begin{remark}[Alternative route via unrefereed purity-to-EH claims]\label{rem:purity-route}
+An unrefereed public note in the repository \texttt{1337isnot1337/\allowbreak solved-\allowbreak conjectures} (file \texttt{results/\allowbreak erdos-\allowbreak hajnal-\allowbreak lifts/\allowbreak sparse-\allowbreak reduction.md}) claims a general average-density reduction deriving the Erd\H{o}s--Hajnal property for a graph $H$ directly from weak-purity blockades of prescribed length and polynomial width (the output of Theorem~\ref{thm:prescribed-length}). That claim is unrefereed and is not certified or relied upon here; instead, \S\ref{sec:outside} gives a completely self-contained completion of Theorem~\ref{thm:main} directly from Theorem~\ref{thm:prescribed-length}.
+\end{remark}
+
+\section{Completion and the outside vertex}\label{sec:outside}
+
+Define the final two explicit constants:
+\begin{equation}\label{eq:sec9-consts}
+  M = 100(C + a_0 + 1), \qquad A = 10(M + 1)(8E + 100 a_0 + 100).
+\end{equation}
+We verify the two alternatives of Lemma~\ref{lem:iteration} with $a = A$. Let $W \subseteq V(G)$ be $z^8$-restricted with $0 < z \le z_0$. As in \S\ref{sec:prescribed-length}, we work on remainders $Q \subseteq W$ of size $s \ge |W|/2$, so $\Delta(Q) \le 2 z^8 s$ in the sparse sign. If $G$ is the sparse sign, running the leaf step of \S\ref{sec:prescribed-length} for $\lfloor 1/(8z) \rfloor \ge z^{-1/2}$ rounds (or stopping at any $z^{16}$-restricted outcome, using a singleton whenever $s \le z^{-16 a_0}$) immediately produces one of the two alternatives of Lemma~\ref{lem:iteration} (since $A > 16 a_0 + 2$).
+
+We therefore assume $J = \barG$ is the sparse sign. Set $u = \lceil z^{-M} \rceil$ and $t = u^8$, noting $u \le z^{-(M+1)}$. If $s \le t^E$, then $z^A |W| \le 2 z^A u^{8E} \le 2 z^{A - 8E(M+1)} \le 1$, so a singleton suffices for outcome~(i). Otherwise apply Theorem~\ref{thm:prescribed-length} to $Q$ with parameter $t$ and retain any $u$ of the $t$ blocks, working with their predicted bits in $J$.
+
+\paragraph{Regularizing and completing predicted-$1$ pairs in $J$.}
+Subsample the $u$ retained blocks independently and uniformly to their common minimum size $w \ge u^{-8E} s$. The expected sum of error densities across all $\binom{u}{2}$ pairs is at most $u^2 t^{-2} = u^{-14}$; fix a choice achieving at most this sum. In each block, discard every vertex having more than $u^{-6} w$ errors to some other block; summing incident errors shows at most $u^{-8} w$ vertices are discarded per block. Trim to equal sizes $w_0 = \lceil w/2 \rceil$; now every vertex has at most $2 u^{-6} w_0$ errors to each other block.
+
+Apply the leaf step of \S\ref{sec:prescribed-length} in $G$ inside each of the $u$ blocks at scale $z$ (sampling parameter $p = z^{16}$). A $z^{16}$-restricted outcome in any block has size at least $z^{16 a_0} w_0 \ge z^{16 a_0 + 8E(M+1) + 2} |W| \ge z^A |W|$, giving outcome~(i). Otherwise, every block $i \in \{1,\dots,u\}$ yields four anchors $U_i$ and an extension set $X_i$ of size at least $z^{16 a_0} w_0$. From each $X_i$, delete all $G$-neighbors of the four anchors of $U_j$ for every $j \ne i$ whose predicted bit to $i$ in $J$ is $1$ (i.e., predicted $0$ in $G$). Since each anchor of $U_j$ has at most $2 u^{-6} w_0$ errors ($G$-neighbors) in block $i$, this removes at most $4 u \cdot 2 u^{-6} w_0 = 8 u^{-5} w_0 \le z^{16 a_0} w_0 / 2$ vertices from $X_i$ (as $u \ge z^{-M}$ and $M > 16 a_0 + 8$). By the leaf step, every surviving vertex of $X_i$ misses all of $U_j$ in $G$, hence misses all of $X_j$ in $G$; that is, every predicted-$1$ pair $(X_i, X_j)$ is now \emph{exact (complete) in $J$}.
+
+Equalize the surviving sets $X_i$ to their minimum size $w_1 \ge z^{16 a_0} w_0 / 2$. Across every predicted-$0$ pair in $J$, each vertex has at most
+\[
+  2 u^{-6} w_0 \;\le\; 4 u^{-6} z^{-16 a_0} w_1 \;\le\; u^{-2} w_1
+\]
+$J$-neighbors. If $w_1 < u$, then $z^A |W| \le w_1 / u < 1$ because
+\[
+  \frac{w_1}{u} \;\ge\; \frac{z^{16 a_0} u^{-8E - 1} |W|}{8} \;\ge\; z^{16 a_0 + (M+1)(8E+1) + 3} |W| \;\ge\; z^A |W|,
+\]
+so a singleton gives outcome~(i). Otherwise trim each block arbitrarily to equal size $w_2 = \lceil w_1 / u \rceil$, obtaining blocks $B_1, \dots, B_u$ occupying at most $2 w_1 \le 2 s / u$ vertices in total. Let $P_0$ be the auxiliary graph on $\{1, \dots, u\}$ whose edges are the predicted-$1$ pairs (which are complete in $J$), while across every non-edge of $P_0$, every vertex has at most $w_2 / u$ $J$-neighbors in the other block.
+
+Set $b = \lceil 2 z^{-16} \rceil$. If $P_0$ contains a homogeneous set of size $b$, then the union of those $b$ blocks has size $b w_2 \ge z^A |W|$ and is $z^{16}$-restricted: for a stable set of $P_0$, working in $J$ gives relative maximum degree at most $1/b + 1/u \le z^{16}$; for a clique of $P_0$, switching to $G$ (where all cross pairs among the $b$ blocks are anticomplete) gives relative maximum degree at most $1/b \le z^{16}$. In either case this gives outcome~(i). Assume therefore that $h(P_0) < b$.
+
+\paragraph{The outside-vertex test.}
+Following the general outside-vertex strategy of~\cite{HJZ26} and~\cite[\S9.3]{Shi26}, for each vertex $v \in Q \setminus \bigcup_{i=1}^u B_i$, define its set of intermediate blocks
+\[
+  I(v) \;=\; \bigl\{i \in \{1,\dots,u\} : 0 < |N_J(v) \cap B_i| < w_2/2\bigr\}.
+\]
+
+\begin{lemma}[Outside-vertex certificate]\label{lem:outside-test}
+For every $v \in Q \setminus \bigcup_{i=1}^u B_i$, the induced subgraph $P_0[I(v)]$ is $C_5$-free.
+\end{lemma}
+
+\begin{proof}
+Suppose $P_0[I(v)]$ contains an induced pentagon, relabelled cyclically as $0, 1, 2, 3, 4$. First select an arbitrary $J$-neighbor $x_i \in N_J(v) \cap B_i$ for each $i \in \{0,\dots,4\}$. Next select, sequentially for $i = 0, \dots, 4$, a $J$-nonneighbor $y_i \in B_i \setminus N_J(v)$ whose adjacency in $J$ to every previously chosen vertex in a different block agrees with $P_0$: each block has more than $w_2/2$ candidates outside $N_J(v)$, and at most $8$ earlier vertices in non-adjacent blocks exclude at most $8 w_2 / u < w_2/2$ candidates.
+
+Now every pair across distinct indices involving at least one $y_i$ agrees with the pentagon $01234$ in $J$; every consecutive pair $x_i x_{i+1}$ is an edge in $J$ by completion of $P_0$-edges; and $v$ sees $x_0,\dots,x_4$ and misses $y_0,\dots,y_4$ in $J$. Only $10$ bits in $J$ remain uncontrolled: the $5$ chords among $x_0,\dots,x_4$ and the $5$ vertical pairs $x_i y_i$. Number $x_0,\dots,x_4$ by $0,\dots,4$, $y_0,\dots,y_4$ by $5,\dots,9$, and $v$ by $a$ ($= 10$).
+
+If any chord is present among $x_0,\dots,x_4$ in $J$, rotate cyclically so that $02$ is a $J$-edge. Table~\ref{tab:outside-9} lists, for the first applicable row tested in $J$, six positions and their complete induced edge list in $G = \barJ$.
+
+\begin{table}[htbp]
+\centering
+\caption{Five-row outside-vertex certificate for Lemma~\ref{lem:outside-test} covering all $2^{10} = 1024$ uncontrolled-bit completions. Conditions are tested in $J$ in the order shown; every edge list in $G = \barJ$ is an induced copy of $L$ using no uncontrolled adjacency. Formally verified for all $1024$ completions in \texttt{EhC5Leaf.section9\_outside\_all\_1024\_completions}.}\label{tab:outside-9}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Condition in $J$ (first applicable) & Positions & Complete edges in $G$ & Induced $L$ (cycle; leaf) \\
+\midrule
+No chord among $0,1,2,3,4$ & \texttt{01239a} & \texttt{02 03 13 19 29 9a} & $9 - 1 - 3 - 0 - 2$; leaf $a$ at $9$ \\
+Chord \texttt{02} and $J$-edge \texttt{05} & \texttt{012589} & \texttt{08 18 19 25 29 58} & $8 - 5 - 2 - 9 - 1$; leaf $0$ at $8$ \\
+Chord \texttt{02}, no \texttt{05}, $J$-edge \texttt{27} & \texttt{012789} & \texttt{07 08 18 19 29 79} & $9 - 7 - 0 - 8 - 1$; leaf $2$ at $9$ \\
+Chord \texttt{02}, no \texttt{05,27}, no \texttt{03} & \texttt{02367a} & \texttt{03 07 27 36 6a 7a} & $7 - 0 - 3 - 6 - a$; leaf $2$ at $7$ \\
+Chord \texttt{02}, no \texttt{05,27}, $J$-edge \texttt{03} & \texttt{023569} & \texttt{05 25 29 35 36 69} & $5 - 2 - 9 - 6 - 3$; leaf $0$ at $5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each row yields an induced copy of $L$ in $G$ while touching zero uncontrolled pairs, contradicting $L$-freeness of $G$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:rodl}]
+By Lemma~\ref{lem:outside-test} and Theorem~\ref{thm:c5}, every vertex $v \in Q \setminus \bigcup_i B_i$ satisfies $|I(v)| < z u$: otherwise $h(P_0) \ge (z u)^{1/C} \ge z^{-(M-1)/C} > z^{-17} > b$ (since $(M-1)/C > 17$), contradicting $h(P_0) < b$. Averaging over $i \in \{1,\dots,u\}$, some block $B_{i^*}$ has fewer than $z s$ intermediate vertices outside $\bigcup_i B_i$. Moreover, since $\Delta(J[Q]) \le 2 z^8 s$, at most $4 z^8 s$ outside vertices see at least $w_2 / 2$ vertices of $B_{i^*}$ in $J$. Deleting $\bigcup_{i=1}^u B_i$ (at most $2 s / u$ vertices) together with both types of outside vertices leaves a new remainder $Q' \subseteq Q$ of size at least
+\[
+  \bigl(1 - z - 4 z^8 - 2/u\bigr) s \;\ge\; (1 - 2 z) s
+\]
+that is completely anticomplete to $B_{i^*}$ in $J$ (hence complete to $B_{i^*}$ in $G$). Save $B_{i^*}$ (of size $w_2 \ge z^A |W|$) and continue on $Q'$.
+
+Running for $\lfloor 1/(8z) \rfloor \ge z^{-1/2}$ rounds loses at most $|W|/4$ vertices in total, keeping $s \ge |W|/2$ throughout. Either outcome~(i) occurs in some round, or we obtain a uniform blockade in $G$ of length at least $z^{-1/2}$ and width at least $z^A |W|$. Lemma~\ref{lem:iteration} (applied in the hereditary class of $L$-free graphs) yields $h(G) \ge n^{1/[200(\lambda + A)]}$. Complementing interchanges $\alpha$ and $\omega$, proving the same bound for $\barL$-free graphs.
+
+Finally, Corollary~\ref{cor:rodl} follows directly from Lemma~\ref{lem:sampling}(b) applied to $F = L$ (which has $|V(L)| = 6$) with $r = 200(\lambda + A)$ and zero induced copies of $L$; for $2^{-16} < p \le 1/2$, applying the $p' = 2^{-16}$ bound gives a $p$-restricted set of size at least $2^{-16 q_0} n \ge p^{16 q_0} n$.
+\end{proof}
+
+\paragraph{Non-circularity of constants.}
+The explicit constants are introduced in the strict acyclic dependency order
+\[
+  \lambda \to (C, O) \to T_* \to (d, a_0, R_*, L_*) \to (B, D_*, E) \to (M, A).
+\]
+No constant depends on any later one. Exact arbitrary-precision integer evaluation in \texttt{verify\_\allowbreak c5\_\allowbreak pendant.py} confirms the explicit constant-chain inequalities (together with finite-range checks for $2 \le r \le 9$ and $1 \le n, h \le 49$, and a floating-point check of the \S\ref{sec:comb-covering} geometric factor); $\lambda$ has $448$ decimal digits, and the reciprocal exponent $200(\lambda + A)$ has $2{,}779$ decimal digits. In Lean, \texttt{EhC5Leaf.\allowbreak constant\_\allowbreak chain\_\allowbreak all\_\allowbreak inequalities} proves $14$ specified constant-chain comparisons symbolically for all integers $\lambda \ge 1$, while separate theorems in \texttt{ConstantChain.\allowbreak lean} establish the \S\ref{sec:iteration} real-power step, the \S\ref{sec:sampling} sampling margins, the \S\ref{sec:trace-exponent} polynomial and reversal bounds, and the \S\ref{sec:prescribed-length} comb-width bound.
+
+\section{Limitations on three further six-vertex targets}\label{sec:limitations}
+
+We record briefly why the present proof does not extend directly to three further six-vertex targets in Table~\ref{tab:six-vertex-census} (the six-cycle $C_6$, the domino, and the pentagon with a hat, $C_5 + \text{hat}$, where the sixth vertex sees two consecutive vertices of $C_5$):
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{No pendant leaf.} Unlike $L$ (and unlike the net), none of $C_6$, domino, or $C_5 + \text{hat}$ contains a vertex of degree~$1$. Consequently, the literal leaf-anchoring step of \S\ref{sec:prescribed-length} (which completes every predicted-$1$ pair in $J$ in \S\ref{sec:outside} and handles the $G$-sparse branch directly) does not apply directly. (As verified by the $462$-subset noisy countermodel in \texttt{verify\_c5\_pendant.py}, even for $L$ itself, dropping the completion step destroys the outside-vertex test.)
+\item \emph{Loss of a forced matching identity.} In a two-sided private-anchor matching configuration (two anchors $0, 1$ seeing disjoint pairs $\{2,3\}$ and $\{4,5\}$ linked by a cross matching $24, 35$), toggling the three internal bits $(23, 45, 01)$ yields $C_6$ (for $0,0,0$), the domino (for $0,0,1$), and $C_5 + \text{hat}$ (for $1,0,0$ or $0,1,0$). In particular, excluding $C_6$ or the domino does not forbid unequal internal bits across a cross matching, so the prime-sunflower alignment of Lemma~\ref{lem:align-lists} does not apply verbatim.
+\item \emph{Non-uniform clique-handle comb obstruction for $C_6$.} For every $k \ge 2$, take the graph $H_k$ on $2 + 3k$ vertices consisting of a clique of $k$ handles, $k$ pairwise disjoint two-vertex stable teeth $T_1, \dots, T_k$ (each $T_i$ complete to handle $i$ and anticomplete to all other handles), a single cross-tooth edge between one vertex of $T_1$ and one vertex of $T_2$ (making the cross pair $(T_1, T_2)$ genuinely mixed), and two nonadjacent private anchors (one complete to the handle clique, one complete to all $2k$ tooth vertices). Both $H_k$ and $\overline{H_k}$ are $C_6$-free for every $k \ge 2$: in $H_k$, the handle anchor is simplicial, at most two handles lie in a chordless $6$-cycle, and with the tooth anchor present at most two tooth vertices can appear, while without either anchor at most two tooth vertices have degree at least $2$; in $H_k$, an induced $\overline{C_6}$ would require two disjoint triangles joined by a matching, yet two triangles in the closed handle clique are complete to one another and the unique other triangle uses the tooth anchor, which misses the entire handle clique and its anchor (checked exhaustively for $2 \le k \le 4$ in \texttt{verify\_c5\_pendant.py}). Thus a special comb in $J$ with clique handles does not force cross-tooth uniformity in $C_6$-free graphs.
+\end{enumerate}
+
+\section{Verification scripts and Lean~4.37.0 formalization}\label{sec:verification}
+
+To check all finite case analyses and selected quantitative margins, this paper is accompanied by two independent machine-checkable artifacts orchestrated by the portable script \texttt{verify\_all.sh}:
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]\sloppy
+\item \textbf{Standalone Python verifier (\texttt{verify/\allowbreak verify\_c5\_pendant.py}).} Uses only the Python standard library (zero external or repository imports) and executes in under $2$~seconds under \texttt{python3 -B -W error}. It independently verifies: (a)~the complete $5$- and $6$-vertex prime graph census ($156$ graphs, $130$ non-prime, $26$ prime in $13$ pairs matching Table~\ref{tab:six-vertex-census}); (b)~the exhaustive $16{,}384$-subset $P_4$ support classification in Lemma~\ref{lem:incomparable-profiles}; (c)~a \emph{blind} induced-$L$ search across all $21/21$ labelled connected discrepancy sets of Lemma~\ref{lem:discrepancy-table} together with all printed certificates, exact successive mask-deletion groups, non-embeddability of survivors, and the full-cycle reverse-arc witness; (d)~all $15$ forced pairs (treating any unforced pair as failure, plus a negative control deleting a designated forced pair) of every explicit local embedding of $L$ in \S\S\ref{sec:small-graphs}--\ref{sec:accurate-pairs}, plus exhaustive completion checks ($720$ completions) within the tested two-outside-record model confirming that two labels suffice for Row~3 ($0/16$ $L$-free) while Row~2 admits $4/128$ $L$-free two-label completions and $0/512$ three-label completions; (e)~all $1024/1024$ uncontrolled-bit completions of Lemma~\ref{lem:outside-test} (blind and across every chord choice/orientation) plus the $462$-subset noisy countermodel; (f)~exact arbitrary-precision integer evaluation of the explicit constant chain (together with finite-range checks for $2 \le r \le 9$ and $1 \le n, h \le 49$ and a floating-point check of the \S\ref{sec:comb-covering} geometric constant); and (g)~the \S\ref{sec:limitations} limitation witnesses.
+
+\item \textbf{Lean~4.37.0 library (\texttt{lean/}).} Passes the full five-gate Lean audit (\texttt{lean/\allowbreak verify\_all.sh}): Lean~4.37.0 \texttt{module} headers on all $8$ library files, \texttt{lake build --wfail} with zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_\allowbreak decide} and zero warnings across all $7$ default proof targets (the standalone challenge stub \texttt{Palomar\allowbreak Challenge.lean}, compiled separately, intentionally contains $20$ \texttt{sorry} placeholders discharged verbatim in pure term-mode by \texttt{Palomar\allowbreak Solution.lean} and matched with $0$ mismatches by \texttt{Kernel\allowbreak Compare.lean}), independent \texttt{leanchecker -v} kernel replay of all $7$ built modules, and strictly standard axioms \texttt{[propext, Classical.choice, Quot.sound]} across all $62$ audited declarations in \texttt{Audit.lean} ($42$ core $+$ $20$ wrappers) and full reachable \texttt{Axiom\allowbreak Sweep.lean}. Note that Lean verifies only local combinatorial, completion, and constant-chain steps, \emph{not} the full asymptotic theorem (Theorem~\ref{thm:main}); its scope is delimited as follows:
+  \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \emph{Kernel-verified in Lean:} the explicit graph $L$ and $15$-pair characterization (\texttt{CoreDefs.lean}); local $15$-pair induced-$L$ embeddings (taking local adjacency bits and vertex distinctness as premises) for Constraints~\textbf{C1}--\textbf{C3}, the matching identity, the \S\ref{sec:records} ordered-$T$ witnesses, Proposition~\ref{prop:row3-clique}, Lemma~\ref{lem:row2-triple}, and the full-cycle reverse arc, together with Proposition~\ref{prop:row2-outside} deriving the outside-role non-edge from its stated local pentagon and pin hypotheses (\texttt{ForcedEmbeddings.lean}); one selected induced-$L$ witness per required nonsurvivor mask across the $5$ canonical representatives of \S\ref{sec:local-lemma} (in an $18$-vertex padded model) and the universal $1024$-assignment ten-bit completion theorem of Lemma~\ref{lem:outside-test} (\texttt{TableAndOutside.lean}); and selected quantitative inequalities (specifically the \S\ref{sec:iteration} real-power step, the \S\ref{sec:sampling} record-count and $6$-vertex counting margins, the \S\ref{sec:trace-exponent} polynomial and reversal bounds, the \S\ref{sec:prescribed-length} comb-width bound~\eqref{eq:comb-width}, and the $14$ symbolic constant-chain comparisons of \texttt{constant\_chain\_all\_inequalities} for all $\lambda \ge 1$ in \texttt{ConstantChain.lean}).
+  \item \emph{Outside Lean (proved on paper and/or checked in Python):} deriving the local adjacency premises from the ranked-family, common-pin, and marking constructions (including deducing that $Q[I_0]$ is a clique or has no stable triple); exhaustiveness of the $5$ dihedral orbits, successive mask-deletion groups, and non-embeddability of surviving masks; the \S\ref{sec:census} prime census and \S\ref{sec:incomparable-profiles} base enumeration (both checked in Python); and the full probabilistic, asymptotic, and structural graph-theoretic arguments of \S\S\ref{sec:tools}--\ref{sec:outside} (R\"odl splitting, random-sampling replay, comb covering, $C_5$ criticality, modular prime extraction, sunflower induction, list alignment, metric cell decomposition, local refinement, and Main Theorem~\ref{thm:main}).
+  \end{itemize}
+\end{enumerate}
+
+\clearpage
+\paragraph{Provenance and AI-assistance disclosure.}
+This research was directed by James Kurz as an independent researcher. AI systems contributed substantially to finite certificate search, proof drafting and revision, Python verification scripts, and Lean~4.37.0 formalization. The author has not checked every line of the written proofs by hand, and the manuscript has not yet undergone external human peer review. The author takes responsibility for the manuscript and repository.
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt plus 0.5pt}
+
+\bibitem{APS01}
+N.~Alon, J.~Pach, and J.~Solymosi,
+\emph{Ramsey-type theorems with forbidden subgraphs},
+Combinatorica \textbf{21} (2001), 155--170.
+
+\bibitem{BFP24}
+M.~Buci\'c, J.~Fox, and H.~T.~Pham,
+\emph{Equivalence between Erd\H{o}s--Hajnal and polynomial R\"odl and Nikiforov conjectures},
+arXiv:2403.08303 (2024).
+
+\bibitem{BNSS1}
+M.~Buci\'c, T.~Nguyen, A.~Scott, and P.~Seymour,
+\emph{Induced subgraph density. I. A loglog step towards Erd\H{o}s--Hajnal},
+Int.\ Math.\ Res.\ Not.\ IMRN (2024), arXiv:2301.10147.
+
+\bibitem{CS08}
+M.~Chudnovsky and S.~Safra,
+\emph{The Erd\H{o}s--Hajnal conjecture for bull-free graphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{98} (2008), 1301--1310.
+
+\bibitem{CSSS23}
+M.~Chudnovsky, A.~Scott, P.~Seymour, and S.~Spirkl,
+\emph{Erd\H{o}s--Hajnal for graphs with no $5$-hole},
+Proc.\ Lond.\ Math.\ Soc.\ \textbf{126} (2023), 997--1014, arXiv:2102.04994.
+
+\bibitem{ER90}
+A.~Ehrenfeucht and G.~Rozenberg,
+\emph{Primitivity is hereditary for $2$-structures},
+Theoret.\ Comput.\ Sci.\ \textbf{70} (1990), 343--358.
+
+\bibitem{EH89}
+P.~Erd\H{o}s and A.~Hajnal,
+\emph{Ramsey-type theorems},
+Discrete Appl.\ Math.\ \textbf{25} (1989), 37--52.
+
+\bibitem{HS26}
+S.~Hanneke and A.~Shaeiri,
+\emph{Shattering, Stars, and Thresholds},
+arXiv:2612.37345 (2026).
+
+\bibitem{HJZ26}
+S.~Huang, Y.~Ju, and Y.~Zhou,
+\emph{Erd\H{o}s--Hajnal conjecture beyond five-vertex graphs},
+arXiv:2606.06258 (2026).
+
+\bibitem{HZZ26}
+S.~Huang, Yidong~Zhou, and Yuwen~Zhou,
+\emph{The Erd\H{o}s--Hajnal property for paths},
+arXiv:2611.01963 (2026).
+
+\bibitem{Jooken26}
+J.~Jooken,
+\emph{Improved counterexamples to the Erd\H{o}s--Hajnal conjecture},
+Hexagon Math preprint \texttt{2612.11529v1} (29~December~2026),
+\url{https://hexagonmath.org/2612.11529v1}.
+
+\bibitem{Nguyen26}
+T.~H.~Nguyen,
+\emph{Erd\H{o}s--Hajnal for excluding paths},
+arXiv:2610.24887 (2026).
+
+\bibitem{NSS3}
+T.~Nguyen, A.~Scott, and P.~Seymour,
+\emph{Induced subgraph density. III. Cycles and subdivisions},
+arXiv:2307.06379 (2023).
+
+\bibitem{NSS4}
+T.~Nguyen, A.~Scott, and P.~Seymour,
+\emph{Induced subgraph density. IV. New graphs with the Erd\H{o}s--Hajnal property},
+arXiv:2307.06455 (2023).
+
+\bibitem{NSS5}
+T.~Nguyen, A.~Scott, and P.~Seymour,
+\emph{Induced subgraph density. V. All paths approach Erd\H{o}s--Hajnal},
+arXiv:2307.15032 (2023).
+
+\bibitem{NSS6}
+T.~Nguyen, A.~Scott, and P.~Seymour,
+\emph{Induced subgraph density. VI. Bounded VC-dimension},
+arXiv:2312.15572 (2023).
+
+\bibitem{NSS7}
+T.~Nguyen, A.~Scott, and P.~Seymour,
+\emph{Induced subgraph density. VII. The five-vertex path},
+arXiv:2312.15333 (2023).
+
+\bibitem{ST93}
+J.~H.~Schmerl and W.~T.~Trotter,
+\emph{Critically indecomposable partially ordered sets, graphs, tournaments and other binary relational structures},
+Discrete Math.\ \textbf{113} (1993), 191--205.
+
+\bibitem{Shi26}
+R.~Shi,
+\emph{The Erd\H{o}s--Hajnal property for nets with one lengthened arm},
+Hexagon Math preprint \texttt{2612.08163v1} (26~December~2026),
+\url{https://hexagonmath.org/2612.08163v1}.
+
+\bibitem{SWZ26}
+S.~Sun, Y.~Wang, and J.~Zeng,
+\emph{A Single-Exponential Erd\H{o}s--Hajnal Bound for Graphs of Bounded VC-Dimension},
+arXiv:2607.09049 (2026).
+
+\bibitem{TN26}
+V.-H.~Tran and T.~M.~Nguyen,
+\emph{The Erd\H{o}s--Hajnal Property for the six-vertex Graph with Edge Set $\{ab,bc,cd,de,af,bf,df\}$},
+arXiv:2608.28551 (2026).
+
+\bibitem{ZMWD26}
+Y.~Zhao, J.~Ma, Z.~Wang, and Z.~Dai,
+\emph{Disproving the Erd\H{o}s--Hajnal conjecture for cycles of length at least $7$ and almost all trees},
+Hexagon Math preprint \texttt{2612.09547v1} (27~December~2026),\newline
+\url{https://hexagonmath.org/2612.09547v1}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

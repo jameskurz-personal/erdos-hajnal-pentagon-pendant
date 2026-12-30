@@ -1,0 +1,151 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Local Combinatorial and Quantitative Core for the Erdős–Hajnal Property for a Pentagon with a Pendant Edge"
+  description: >-
+    Twenty Palomar-packaged theorem wrappers selected from 42 audited public theorems across
+    4 core modules (7 default proof, solution, and audit files: CoreDefs.lean,
+    ForcedEmbeddings.lean, TableAndOutside.lean, ConstantChain.lean, root EhC5Leaf.lean,
+    pure term-mode PalomarSolution.lean, and Audit.lean, with 62 declarations audited in
+    Audit.lean, zero sorry in all default proof targets, zero warnings under
+    `lake build --wfail`, zero admit, zero native_decide, and strictly standard axioms
+    [propext, Classical.choice, Quot.sound], accompanied by the standalone Mathlib-only
+    PalomarChallenge.lean stub which intentionally contains 20 sorry placeholders by design;
+    8 Lean 4.37.0 library files in total, every file starting with the `module` header).
+    Honest coverage disclosure: this Lean library checks ONLY local combinatorial,
+    completion, and constant-chain steps: specifically explicit local 15-pair embeddings
+    (taking local adjacency bits and distinctness as premises), Proposition 6.4's local
+    outside-role exclusion, one selected induced-L witness per required canonical
+    nonsurvivor mask in Section 6.3 (on an 18-vertex padded model), the 1024-assignment
+    ten-bit completion theorem of Section 9, and selected quantitative inequalities
+    (14 symbolic constant-chain comparisons for all lambda >= 1 plus separate margin
+    lemmas in Sections 3, 6, and 8). It does NOT formalize the full asymptotic
+    Erdős–Hajnal theorem (Theorem 1 / Corollary 2), deriving local premises from
+    ranked-family or marking structures, finite enumerations, or the probabilistic and
+    structural graph-theoretic arguments (Rödl fixed-sparsity splitting, random-sampling
+    replay, comb covering, the critical-graph C_5 proof, ordered-T extraction, modular
+    prime extraction, sunflower induction, list alignment, metric cell decomposition,
+    and local refinement), all of which are proved on paper (and finite cases checked in
+    Python) outside Lean.
+  authors:
+    - James Kurz
+  responsible_maintainers:
+    - James Kurz
+  license: MIT
+
+classification:
+  arxiv:
+    - math.CO
+  msc2020:
+    - 05C55
+    - 05C35
+    - 05C75
+
+sources:
+  - title: "The Erdős–Hajnal Property for a Pentagon with a Pendant Edge"
+    authors:
+      - James Kurz
+    id: "erdos-hajnal-pentagon-pendant-v1"
+    type: paper
+    location: "https://github.com/jameskurz-personal/erdos-hajnal-pentagon-pendant (companion Lean 4.37.0 library in lean/)"
+    relationship: formalizes
+    author_endorsement: participated
+    note: >-
+      This Lean 4.37.0 library checks ONLY local combinatorial, completion, and
+      constant-chain steps (explicit 15-pair induced-L embeddings from local
+      adjacency premises, Proposition 6.4's local outside-role exclusion, one
+      selected witness per required canonical nonsurvivor mask in Section 6.3,
+      the 1024-assignment ten-bit completion theorem of Section 9, and selected
+      quantitative/constant-chain inequalities; 42 core theorems + 20 pure
+      term-mode Palomar wrappers = 62 audited declarations). The full asymptotic
+      Erdős–Hajnal theorem (Theorem 1 / Corollary 2) is NOT formalized in Lean.
+  - title: "The Erdős–Hajnal property for nets with one lengthened arm"
+    authors:
+      - Ruilin Shi
+    id: "hexagon:2612.08163v1"
+    type: paper
+    location: "https://hexagonmath.org/2612.08163v1"
+    relationship: adapts
+  - title: "Erdős–Hajnal for graphs with no 5-hole"
+    authors:
+      - Maria Chudnovsky
+      - Alex Scott
+      - Paul Seymour
+      - Sophie Spirkl
+    id: "arXiv:2102.04994"
+    type: paper
+    location: "https://arxiv.org/abs/2102.04994"
+    relationship: background
+  - title: "Induced subgraph density. VII. The five-vertex path"
+    authors:
+      - Tung Nguyen
+      - Alex Scott
+      - Paul Seymour
+    id: "arXiv:2312.15333"
+    type: paper
+    location: "https://arxiv.org/abs/2312.15333"
+    relationship: background
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - large-language-models
+      tool_setup: >-
+        Human-directed proof search, finite certificate search, Python
+        verification scripting, and Lean 4.37.0 formalization orchestrated by
+        James Kurz with Lean 4.37.0 kernel checking.
+  notes: >-
+    Developed by James Kurz with extensive AI assistance. The author has not
+    checked every line of the written proofs by hand, and the work has not yet
+    undergone external human peer review. The author takes responsibility for
+    the repository and companion manuscript.
+
+status:
+  scope: >-
+    Local combinatorial, completion, and constant-chain steps only (explicit
+    local 15-pair embeddings, Proposition 6.4 local outside-role exclusion,
+    selected canonical nonsurvivor witnesses in Section 6.3, 1024-assignment
+    outside-vertex completion theorem in Section 9, and selected constant-chain
+    and margin inequalities). Does NOT formalize the full asymptotic
+    Erdős–Hajnal theorem (Theorem 1 / Corollary 2).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: PalomarEhC5Leaf.section63_table_all_rows_certified
+      file: PalomarSolution.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator_eh_c5leaf.json
+    - declaration: PalomarEhC5Leaf.section9_outside_all_1024_completions
+      file: PalomarSolution.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator_eh_c5leaf.json
+    - declaration: PalomarEhC5Leaf.constant_chain_all_inequalities
+      file: PalomarSolution.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator_eh_c5leaf.json
+
+review:
+  status: self-assessed
+  notes: >-
+    Mechanically checked by the Lean 4.37.0 kernel (`lake build --wfail`,
+    `leanchecker -v`, `Audit.lean`, `AxiomSweep.lean`, `KernelCompare.lean`)
+    using only standard axioms [propext, Classical.choice, Quot.sound]. Not
+    externally peer-reviewed.

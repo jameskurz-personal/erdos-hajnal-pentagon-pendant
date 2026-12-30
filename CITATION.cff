@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+type: software
+message: "Please cite the paper and the version of the accompanying software you used."
+title: "The Erdős–Hajnal Property for a Pentagon with a Pendant Edge"
+version: "1.0.0"
+date-released: "2026-12-30"
+repository-code: "https://github.com/jameskurz-personal/erdos-hajnal-pentagon-pendant"
+license: "MIT"
+authors:
+  - family-names: Kurz
+    given-names: James
+    affiliation: Independent Researcher
+    email: james.kurz@gmail.com
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+abstract: >-
+  Proves the Erdős–Hajnal and polynomial Rödl properties with an explicit
+  positive exponent for the five-cycle with one pendant edge and for its
+  complement. Accompanied by a Python verifier and a Lean 4.37.0 library
+  checking local embeddings, outside-vertex completions, and constant-chain
+  inequalities (not the global theorem).
+keywords:
+  - graph-theory
+  - induced-subgraphs
+  - erdos-hajnal-conjecture
+  - extremal-combinatorics
+preferred-citation:
+  type: article
+  title: "The Erdős–Hajnal Property for a Pentagon with a Pendant Edge"
+  version: "1.0.0"
+  authors:
+    - family-names: Kurz
+      given-names: James
+      affiliation: Independent Researcher
+      email: james.kurz@gmail.com
+      orcid: "https://orcid.org/0009-0005-1784-7675"
+  year: 2026
